@@ -35,7 +35,25 @@ export function VisualFlyAndDomeShowcase() {
   const megaCanvasRef = useRef<HTMLCanvasElement>(null);
   const wordmark3DRef = useRef<HTMLDivElement>(null);
   const [isVisible, setIsVisible] = useState(false);
-  const [shinePos, setShinePos] = useState({ x: 50, y: 50 });
+  const stageRef = useRef<HTMLDivElement>(null);
+  const faceRef = useRef<HTMLHeadingElement>(null);
+  const stageSizeRef = useRef({ w: 1, h: 1 });
+
+  // Ukuran panggung di-cache agar mousemove tidak memicu reflow
+  useEffect(() => {
+    const stage = stageRef.current;
+    if (!stage) return;
+    const ro = new ResizeObserver(() => {
+      stageSizeRef.current = { w: stage.offsetWidth || 1, h: stage.offsetHeight || 1 };
+    });
+    ro.observe(stage);
+    return () => ro.disconnect();
+  }, []);
+
+  const setShine = (x: number, y: number) => {
+    faceRef.current?.style.setProperty("--shine-x", `${x}%`);
+    faceRef.current?.style.setProperty("--shine-y", `${y}%`);
+  };
 
   // 1. Jalankan Engine Awan Mega Mendung (sama seperti HeroGhostBuddy)
   useEffect(() => {
@@ -61,13 +79,13 @@ export function VisualFlyAndDomeShowcase() {
 
   // 3. Interaksi Tilt 3D & Specular Light Sweep pada Teks "KAIKI"
   const handleStageMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    const px = (e.clientX - rect.left) / rect.width;
-    const py = (e.clientY - rect.top) / rect.height;
+    // Satu-satunya target pointer adalah canvas yang menutup penuh panggung
+    const px = e.nativeEvent.offsetX / stageSizeRef.current.w;
+    const py = e.nativeEvent.offsetY / stageSizeRef.current.h;
     const nx = px - 0.5;
     const ny = py - 0.5;
 
-    setShinePos({ x: px * 100, y: py * 100 });
+    setShine(px * 100, py * 100);
 
     if (wordmark3DRef.current) {
       gsap.to(wordmark3DRef.current, {
@@ -76,18 +94,20 @@ export function VisualFlyAndDomeShowcase() {
         duration: 0.55,
         ease: "power2.out",
         transformPerspective: 1400,
+        overwrite: "auto",
       });
     }
   };
 
   const handleStageMouseLeave = () => {
-    setShinePos({ x: 50, y: 50 });
+    setShine(50, 50);
     if (wordmark3DRef.current) {
       gsap.to(wordmark3DRef.current, {
         rotateY: 0,
         rotateX: 0,
         duration: 0.9,
         ease: "elastic.out(1, 0.5)",
+        overwrite: "auto",
       });
     }
   };
@@ -99,6 +119,7 @@ export function VisualFlyAndDomeShowcase() {
     >
       {/* ── PART A: 3D SCULPTED "KAIKI" MONUMENT & PROCEDURAL MEGA MENDUNG STAGE ── */}
       <div
+        ref={stageRef}
         onMouseMove={handleStageMouseMove}
         onMouseLeave={handleStageMouseLeave}
         className="relative w-full h-[88vh] min-h-[600px] flex flex-col items-center justify-center overflow-hidden"
@@ -171,11 +192,12 @@ export function VisualFlyAndDomeShowcase() {
 
             {/* Front Chiseled 3D Textured Face (Metallic Bone + Liquid Glass Scanlines + Dynamic Cursor Specular) */}
             <h3
+              ref={faceRef}
               className="relative font-display text-[20vw] sm:text-[21vw] font-black uppercase leading-none tracking-tighter select-none"
               style={{
                 transform: "translateZ(4px)",
                 backgroundImage: `
-                  radial-gradient(circle at ${shinePos.x}% ${shinePos.y}%, rgba(255,255,255,0.98) 0%, rgba(186,230,253,0.75) 22%, rgba(244,244,237,0) 52%),
+                  radial-gradient(circle at var(--shine-x, 50%) var(--shine-y, 50%), rgba(255,255,255,0.98) 0%, rgba(186,230,253,0.75) 22%, rgba(244,244,237,0) 52%),
                   repeating-linear-gradient(135deg, rgba(255,255,255,0.16) 0px, rgba(255,255,255,0.16) 2px, rgba(0,85,255,0.12) 2px, rgba(0,85,255,0.12) 6px),
                   linear-gradient(180deg, #ffffff 0%, #f4f4ed 36%, #bae6fd 68%, #38bdf8 86%, #f4f4ed 100%)
                 `,

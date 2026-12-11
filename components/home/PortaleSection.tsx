@@ -152,14 +152,20 @@ export function PortaleSection() {
         0.18
       );
 
-      gsap.to(cardFloatRef.current, {
+      const float = gsap.to(cardFloatRef.current, {
         yPercent: -2.2,
         rotationZ: 1.2,
         duration: 3.0,
         ease: "sine.inOut",
         yoyo: true,
         repeat: -1,
+        paused: true,
       });
+      const floatGate = new IntersectionObserver(([entry]) => {
+        if (entry.isIntersecting) float.play();
+        else float.pause();
+      });
+      if (wrapperRef.current) floatGate.observe(wrapperRef.current);
 
       const rY = gsap.quickTo(cardFloatRef.current, "rotationY", {
         duration: 0.7,
@@ -206,6 +212,7 @@ export function PortaleSection() {
 
       return () => {
         ro.disconnect();
+        floatGate.disconnect();
         window.removeEventListener("pointermove", onMove);
       };
     }, wrapperRef);
@@ -270,12 +277,6 @@ export function PortaleSection() {
         >
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8">
             <div>
-              <div className="flex items-center gap-2.5 mb-4">
-                <span className="w-3 h-3 rounded-[2px] bg-white" />
-                <span className="font-sans text-sm text-white/90">
-                  Interactive Portal Experience
-                </span>
-              </div>
               <h2 className="font-display text-5xl sm:text-7xl lg:text-8xl font-black uppercase text-white tracking-tight leading-[0.94]">
                 Enter New Digital <br />
                 Worlds With Kaiki
@@ -337,10 +338,7 @@ export function PortaleSection() {
                 ref={cardFloatRef}
                 className="w-full h-full rounded-[28px] p-8 sm:p-12 bg-gradient-to-br from-[#0f172a] via-[#1e3a8a] to-[#0055FF] text-white shadow-[0_35px_90px_rgba(0,40,120,0.45)] border border-white/30 flex flex-col justify-between will-change-transform"
               >
-                <div className="flex items-center justify-between">
-                  <span className="px-4 py-1.5 rounded-full bg-white/15 backdrop-blur-md font-display text-xs font-bold uppercase tracking-wider">
-                    Creator Pass · Verified
-                  </span>
+                <div className="flex items-center justify-end">
                   <span className="font-display text-3xl font-black tracking-tight">
                     RW
                   </span>

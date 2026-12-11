@@ -3,9 +3,9 @@
 import React, { useEffect, useRef } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { Spotlight } from "@/components/shared/Spotlight";
 
 interface TimelineItem {
-  num: string;
   year: string;
   role: string;
   organization: string;
@@ -15,7 +15,6 @@ interface TimelineItem {
 
 const TIMELINE_DATA: TimelineItem[] = [
   {
-    num: "01",
     year: "Present",
     role: "Freelance Front-End & Visual Creator",
     organization: "Independent Practice",
@@ -24,7 +23,6 @@ const TIMELINE_DATA: TimelineItem[] = [
     tags: ["Front-End Web", "Portfolio Websites", "Canva", "CapCut"],
   },
   {
-    num: "02",
     year: "2025 / 2026",
     role: "Creative Media & Graphic Design",
     organization: "UKM Al-Qur'an Study Club (ASC), Universitas Negeri Malang",
@@ -33,7 +31,6 @@ const TIMELINE_DATA: TimelineItem[] = [
     tags: ["Graphic Design", "Event Documentation", "Social Media"],
   },
   {
-    num: "03",
     year: "2023 / Present",
     role: "Informatics Engineering Student",
     organization: "Universitas Negeri Malang (UM)",
@@ -132,8 +129,8 @@ export function JourneySection() {
       />
 
       {/* Ambient Blue & Cyan Gallery Spotlights */}
-      <div className="absolute top-[20%] left-[10%] w-[500px] h-[500px] rounded-full bg-[#0055FF]/10 blur-[150px] pointer-events-none" />
-      <div className="absolute bottom-[20%] right-[10%] w-[460px] h-[460px] rounded-full bg-[#38bdf8]/10 blur-[150px] pointer-events-none" />
+      <Spotlight rgb="0, 85, 255" alpha={0.1} size={500} blur={150} position={{ top: "20%", left: "10%" }} />
+      <Spotlight rgb="56, 189, 248" alpha={0.1} size={460} blur={150} position={{ bottom: "20%", right: "10%" }} />
 
       {/* Top 3D Paper-Cut Wave Relief Divider (Transition from light ArsenalSection) */}
       <div className="absolute top-0 inset-x-0 w-full overflow-hidden leading-none pointer-events-none z-20">
@@ -193,27 +190,16 @@ export function JourneySection() {
           />
 
           <div className="divide-y divide-white/15">
-            {TIMELINE_DATA.map((item, idx) => (
+            {TIMELINE_DATA.map((item) => (
               <div
                 key={item.role}
                 className="journey-row group grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 py-12 lg:py-16 items-start will-change-transform"
               >
-                {/* Left 3 Cols: Giant Year & Floating Milestone Badge */}
-                <div className="lg:col-span-3 flex flex-col justify-between pr-6">
-                  <span className="font-brier italic text-3xl sm:text-4xl text-[#0055FF] group-hover:translate-x-2 transition-transform">
+                {/* Left 3 Cols: Giant Year */}
+                <div className="lg:col-span-3 pr-6">
+                  <span className="block font-brier italic text-3xl sm:text-4xl text-[#0055FF] group-hover:translate-x-2 transition-transform">
                     {item.year}
                   </span>
-                  <div
-                    className="inline-flex items-center gap-1.5 mt-2.5 w-fit px-3 py-1 rounded-full bg-white/10 backdrop-blur-sm"
-                    style={{
-                      animation: `bounce-down ${3.4 + idx * 0.4}s ease-in-out infinite`,
-                    }}
-                  >
-                    <span className="w-1.5 h-1.5 rounded-full bg-[#0055FF]" />
-                    <span className="font-display text-[10px] font-bold uppercase tracking-[0.2em] text-[#f4f4ed]">
-                      Milestone {item.num}
-                    </span>
-                  </div>
                 </div>
 
                 {/* Center 5 Cols: Role & Organization */}

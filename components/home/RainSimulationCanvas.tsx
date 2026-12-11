@@ -89,6 +89,37 @@ class StormWetnessModel {
   }
 }
 
+const SPRITE_W = 24;
+const SPRITE_BODY = 256;
+const SPRITE_CAP = SPRITE_W / 2;
+
+/**
+ * A raindrop at full opacity: the tail-to-head gradient plus its round head cap.
+ * Every stop scales linearly with opacity, so globalAlpha reproduces any drop.
+ * The tail cap is fully transparent, so it needs no pixels.
+ */
+function createDropSprite() {
+  const sprite = document.createElement("canvas");
+  sprite.width = SPRITE_W;
+  sprite.height = SPRITE_BODY + SPRITE_CAP;
+  const s = sprite.getContext("2d");
+  if (!s) return sprite;
+
+  const grad = s.createLinearGradient(0, 0, 0, SPRITE_BODY);
+  grad.addColorStop(0, "rgba(0, 210, 255, 0)");
+  grad.addColorStop(0.5, "rgba(56, 189, 248, 0.4)");
+  grad.addColorStop(0.88, "rgba(0, 210, 255, 0.9)");
+  grad.addColorStop(1, "rgba(17, 17, 18, 0.95)");
+  s.fillStyle = grad;
+  s.fillRect(0, 0, SPRITE_W, SPRITE_BODY);
+
+  s.fillStyle = "rgba(17, 17, 18, 0.95)";
+  s.beginPath();
+  s.arc(SPRITE_W / 2, SPRITE_BODY, SPRITE_CAP, 0, Math.PI);
+  s.fill();
+  return sprite;
+}
+
 export function RainSimulationCanvas({
   intensity,
   speed,
@@ -114,9 +145,11 @@ export function RainSimulationCanvas({
     let animationFrameId = 0;
     let width = 0;
     let height = 0;
+    let dpr = 1;
+    const dropSprite = createDropSprite();
 
     const handleResize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       width = canvas.parentElement?.clientWidth || window.innerWidth;
       height = canvas.parentElement?.clientHeight || window.innerHeight;
       canvas.width = width * dpr;
@@ -326,7 +359,6 @@ export function RainSimulationCanvas({
         }
       }
 
-      ctx.lineCap = "round";
       for (const d of drops) {
         if (!d.active) continue;
 
@@ -419,18 +451,21 @@ export function RainSimulationCanvas({
         const tailX = d.x - d.angleSin * d.len;
         const tailY = d.y - d.angleCos * d.len;
 
-        const grad = ctx.createLinearGradient(tailX, tailY, headX, headY);
-        grad.addColorStop(0, "rgba(0, 210, 255, 0)");
-        grad.addColorStop(0.5, `rgba(56, 189, 248, ${d.opacity * 0.4})`);
-        grad.addColorStop(0.88, `rgba(0, 210, 255, ${d.opacity * 0.9})`);
-        grad.addColorStop(1, `rgba(17, 17, 18, ${d.opacity * 0.95})`);
-
-        ctx.strokeStyle = grad;
-        ctx.lineWidth = d.width;
-        ctx.beginPath();
-        ctx.moveTo(tailX, tailY);
-        ctx.lineTo(headX, headY);
-        ctx.stroke();
+        // Local +y runs from the tail to the head along the drop's wind angle.
+        ctx.setTransform(
+          dpr * d.angleCos,
+          -dpr * d.angleSin,
+          dpr * d.angleSin,
+          dpr * d.angleCos,
+          dpr * tailX,
+          dpr * tailY
+        );
+        ctx.globalAlpha = d.opacity;
+        const half = d.width / 2;
+        ctx.drawImage(dropSprite, 0, 0, SPRITE_W, SPRITE_BODY, -half, 0, d.width, d.len);
+        ctx.drawImage(dropSprite, 0, SPRITE_BODY, SPRITE_W, SPRITE_CAP, -half, d.len, d.width, half);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.globalAlpha = 1;
 
         if (d.width > 2.0) {
           ctx.fillStyle = `rgba(0, 210, 255, ${d.opacity * 0.85})`;

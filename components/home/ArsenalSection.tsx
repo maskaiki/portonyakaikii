@@ -3,6 +3,7 @@
 import React, { useEffect, useRef } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { Spotlight } from "@/components/shared/Spotlight";
 
 const PLATFORMS = [
   {
@@ -78,7 +79,7 @@ const PLATFORMS = [
 const WEBSITE_SPECS = [
   { label: "Front-End", value: "Next.js, React & TypeScript" },
   { label: "Styling", value: "Tailwind CSS & Architectural Glass" },
-  { label: "Motion & 3D", value: "GSAP ScrollTrigger, Framer Motion & Lenis" },
+  { label: "Motion & 3D", value: "GSAP ScrollTrigger, WebGL & Lenis" },
   { label: "AI Workflow", value: "Antigravity & Google AI Studio" },
   { label: "Creative Suite", value: "Canva & CapCut" },
   { label: "Deployment", value: "GitHub & Vercel" },
@@ -157,18 +158,31 @@ export function ArsenalSection() {
     return () => ctx.revert();
   }, []);
 
+  // Card bounds are read once per hover (page coordinates survive scrolling).
+  const cardBoundsRef = useRef({ left: 0, top: 0, width: 1, height: 1 });
+
+  const handleCardEnter = (e: React.MouseEvent<HTMLDivElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    cardBoundsRef.current = {
+      left: rect.left + window.scrollX,
+      top: rect.top + window.scrollY,
+      width: rect.width,
+      height: rect.height,
+    };
+  };
+
   const handleCardTilt = (e: React.MouseEvent<HTMLDivElement>) => {
-    const el = e.currentTarget;
-    const rect = el.getBoundingClientRect();
-    const px = (e.clientX - rect.left) / rect.width - 0.5;
-    const py = (e.clientY - rect.top) / rect.height - 0.5;
-    gsap.to(el, {
+    const bounds = cardBoundsRef.current;
+    const px = (e.pageX - bounds.left) / bounds.width - 0.5;
+    const py = (e.pageY - bounds.top) / bounds.height - 0.5;
+    gsap.to(e.currentTarget, {
       rotateY: px * 16,
       rotateX: -py * 16,
       y: -6,
       duration: 0.3,
       ease: "power2.out",
       transformPerspective: 900,
+      overwrite: "auto",
     });
   };
 
@@ -198,8 +212,8 @@ export function ArsenalSection() {
       />
 
       {/* Ambient Soft Blue & Ice Spotlights */}
-      <div className="absolute top-[12%] right-[12%] w-[480px] h-[480px] rounded-full bg-[#0055FF]/8 blur-[140px] pointer-events-none" />
-      <div className="absolute bottom-[10%] left-[8%] w-[420px] h-[420px] rounded-full bg-[#38bdf8]/10 blur-[130px] pointer-events-none" />
+      <Spotlight rgb="0, 85, 255" alpha={0.08} size={480} blur={140} position={{ top: "12%", right: "12%" }} />
+      <Spotlight rgb="56, 189, 248" alpha={0.1} size={420} blur={130} position={{ bottom: "10%", left: "8%" }} />
 
       {/* Top 3D Paper-Cut Wave Relief Divider */}
       <div className="absolute top-0 inset-x-0 w-full overflow-hidden leading-none pointer-events-none z-20">
@@ -260,6 +274,7 @@ export function ArsenalSection() {
             {PLATFORMS.map((item, idx) => (
               <div
                 key={item.name}
+                onMouseEnter={handleCardEnter}
                 onMouseMove={handleCardTilt}
                 onMouseLeave={handleCardReset}
                 style={{ transformStyle: "preserve-3d" }}
@@ -271,11 +286,6 @@ export function ArsenalSection() {
                 >
                   <div
                     className="p-3.5 rounded-[14px] bg-[#111112] text-[#f4f4ed] group-hover:bg-[#0055FF] group-hover:scale-105 transition-all shadow-md"
-                    style={{
-                      animation: `bounce-down ${
-                        3.2 + idx * 0.35
-                      }s ease-in-out infinite`,
-                    }}
                   >
                     {item.icon}
                   </div>

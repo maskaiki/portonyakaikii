@@ -88,60 +88,80 @@ const MEGA_LOBES = [
   { cx: 0.0, cy: 0.24, rx: 0.88, ry: 0.20 },   // Dasar perut awan
 ] as const;
 
-// Menghasilkan titik-titik kontur luar & dalam Awan Mega Mendung
-function megaMendungContour(
-  layerScale: number,
-  t: number,
-  phase: number,
-  sq: number
-): Pt[] {
-  const pts: Pt[] = [];
-  const N = 88;
-  const sx = (1 + sq * 0.65) * layerScale;
-  const sy = (1 - sq * 0.52) * layerScale;
+const CONTOUR_POINTS = 88;
+const COS_LUT = new Float64Array(CONTOUR_POINTS);
+const SIN_LUT = new Float64Array(CONTOUR_POINTS);
+// Jarak dasar gabungan lobe per sudut. Geometri MEGA_LOBES konstan, cukup dihitung sekali.
+const BASE_LOBE_DIST = new Float64Array(CONTOUR_POINTS);
 
-  for (let i = 0; i < N; i++) {
-    const u = i / N;
-    const ang = u * TAU;
-    const dirX = Math.cos(ang);
-    const dirY = Math.sin(ang);
+for (let i = 0; i < CONTOUR_POINTS; i++) {
+  const ang = (i / CONTOUR_POINTS) * TAU;
+  const dirX = Math.cos(ang);
+  const dirY = Math.sin(ang);
+  COS_LUT[i] = dirX;
+  SIN_LUT[i] = dirY;
 
-    // Cari jarak terjauh dari gabungan lobe elips Mega Mendung (smooth union)
-    let maxDist = 0.18;
-    for (let j = 0; j < MEGA_LOBES.length; j++) {
-      const L = MEGA_LOBES[j];
-      // Proyeksi sinar dari pusat ke elips lobe
-      const A = (dirX * dirX) / (L.rx * L.rx) + (dirY * dirY) / (L.ry * L.ry);
-      const B = -2 * ((dirX * L.cx) / (L.rx * L.rx) + (dirY * L.cy) / (L.ry * L.ry));
-      const C = (L.cx * L.cx) / (L.rx * L.rx) + (L.cy * L.cy) / (L.ry * L.ry) - 1;
-      const disc = B * B - 4 * A * C;
-      if (disc > 0) {
-        const d = (-B + Math.sqrt(disc)) / (2 * A);
-        if (d > 0) {
-          // Smooth max blend agar lekukan antar-lobe awan mengalir lembut
-          maxDist = Math.log(Math.exp(maxDist * 9) + Math.exp(d * 9)) / 9;
-        }
+  // Cari jarak terjauh dari gabungan lobe elips Mega Mendung (smooth union)
+  let maxDist = 0.18;
+  for (const L of MEGA_LOBES) {
+    // Proyeksi sinar dari pusat ke elips lobe
+    const A = (dirX * dirX) / (L.rx * L.rx) + (dirY * dirY) / (L.ry * L.ry);
+    const B = -2 * ((dirX * L.cx) / (L.rx * L.rx) + (dirY * L.cy) / (L.ry * L.ry));
+    const C = (L.cx * L.cx) / (L.rx * L.rx) + (L.cy * L.cy) / (L.ry * L.ry) - 1;
+    const disc = B * B - 4 * A * C;
+    if (disc > 0) {
+      const d = (-B + Math.sqrt(disc)) / (2 * A);
+      if (d > 0) {
+        // Smooth max blend agar lekukan antar-lobe awan mengalir lembut
+        maxDist = Math.log(Math.exp(maxDist * 9) + Math.exp(d * 9)) / 9;
       }
     }
+  }
+  BASE_LOBE_DIST[i] = maxDist;
+}
+
+const createContourBuffer = (): Pt[] =>
+  Array.from({ length: CONTOUR_POINTS }, (): Pt => [0, 0]);
+
+// Menulis titik kontur Awan Mega Mendung (koordinat layar) ke dalam buffer
+function writeContour(
+  out: Pt[],
+  cloud: CloudCluster,
+  U: number,
+  layerScale: number,
+  t: number
+): Pt[] {
+  const { phase, sq } = cloud;
+  const sx = (1 + sq * 0.65) * layerScale;
+  const sy = (1 - sq * 0.52) * layerScale;
+  const c = Math.cos(cloud.lean + cloud.baseTilt);
+  const s = Math.sin(cloud.lean + cloud.baseTilt);
+  const sc = U * cloud.scale * (1 + 0.045 * cloud.glow);
+
+  for (let i = 0; i < CONTOUR_POINTS; i++) {
+    const ang = (i / CONTOUR_POINTS) * TAU;
 
     // Gelombang napas organik khas Mega Mendung
     const wave =
       0.024 * Math.sin(ang * 5 + t * 2.1 + phase) +
       0.014 * Math.cos(ang * 3 - t * 1.6 + phase);
 
-    const r = maxDist + wave;
-    const px = dirX * r;
-    let py = dirY * r;
+    const r = BASE_LOBE_DIST[i] + wave;
+    const px = COS_LUT[i] * r;
+    let py = SIN_LUT[i] * r;
 
     // Ratakan sedikit bagian bawah awan dengan lekuk ombak halus
     if (py > 0.28) {
       py = 0.28 + (py - 0.28) * 0.38 + 0.018 * Math.sin(px * 6 + t * 2.2 + phase);
     }
 
-    pts.push([px * sx, py * sy]);
+    const fx = px * sx * cloud.flipX;
+    const fy = py * sy * cloud.flipY;
+    out[i][0] = cloud.x + (fx * c - fy * s) * sc;
+    out[i][1] = cloud.y + (fx * s + fy * c) * sc;
   }
 
-  return pts;
+  return out;
 }
 
 // Titik spiral ulir dalam (gelung khas Mega Mendung di kiri, tengah, kanan)
@@ -174,20 +194,6 @@ function buildSpiralCurve(
     ]);
   }
   return pts;
-}
-
-function toScreen(cloud: CloudCluster, U: number, pts: Pt[]): Pt[] {
-  const c = Math.cos(cloud.lean + cloud.baseTilt);
-  const s = Math.sin(cloud.lean + cloud.baseTilt);
-  const sc = U * cloud.scale * (1 + 0.045 * cloud.glow);
-  return pts.map(([x, y]) => {
-    const fx = x * cloud.flipX;
-    const fy = y * cloud.flipY;
-    return [
-      cloud.x + (fx * c - fy * s) * sc,
-      cloud.y + (fx * s + fy * c) * sc,
-    ];
-  });
 }
 
 function traceSmooth(ctx: CanvasRenderingContext2D, p: Pt[]) {
@@ -349,6 +355,10 @@ export function startMegaMendungStage(canvas: HTMLCanvasElement): () => void {
     },
   ];
 
+  // Dipakai ulang setiap frame, tanpa alokasi array baru
+  const outerBuffer = createContourBuffer();
+  const ringBuffer = createContourBuffer();
+
   const parts: SparkParticle[] = [];
   const rips: CloudRipple[] = [];
 
@@ -453,21 +463,27 @@ export function startMegaMendungStage(canvas: HTMLCanvasElement): () => void {
   document.addEventListener("pointerleave", onPointerLeave);
 
   let isVisible = false;
+
+  // Loop hanya berjalan saat panggung terlihat DAN tab sedang aktif
+  const syncLoop = () => {
+    const shouldRun = isVisible && !document.hidden;
+    if (shouldRun && !raf) {
+      last = performance.now();
+      raf = requestAnimationFrame(tick);
+    } else if (!shouldRun && raf) {
+      cancelAnimationFrame(raf);
+      raf = 0;
+    }
+  };
   const io = new IntersectionObserver(
     ([entry]) => {
-      const wasVisible = isVisible;
       isVisible = entry.isIntersecting;
-      if (isVisible && !wasVisible && !raf) {
-        last = performance.now();
-        raf = requestAnimationFrame(tick);
-      } else if (!isVisible && raf) {
-        cancelAnimationFrame(raf);
-        raf = 0;
-      }
+      syncLoop();
     },
     { threshold: 0.05 }
   );
   io.observe(canvas);
+  document.addEventListener("visibilitychange", syncLoop);
 
   let elapsed = 0;
   let last = performance.now();
@@ -553,8 +569,7 @@ export function startMegaMendungStage(canvas: HTMLCanvasElement): () => void {
       cloud.glow = lerp(cloud.glow, cloud.hover ? 1 : 0, 1 - Math.exp(-dt * 6));
 
       const R = U * cloud.scale;
-      const outerLocal = megaMendungContour(1.0, t, cloud.phase, cloud.sq);
-      const outerScr = toScreen(cloud, U, outerLocal);
+      const outerScr = writeContour(outerBuffer, cloud, U, 1.0, t);
       cloud.path = makeHitPath(outerScr, DPR);
 
       // Ambient Aura Glow di belakang awan
@@ -626,11 +641,7 @@ export function startMegaMendungStage(canvas: HTMLCanvasElement): () => void {
       const ringScales = [0.92, 0.80, 0.67, 0.53, 0.38];
       for (let rIdx = 0; rIdx < ringScales.length; rIdx++) {
         const sc = ringScales[rIdx];
-        const ringPts = toScreen(
-          cloud,
-          U,
-          megaMendungContour(sc, t - rIdx * 0.18, cloud.phase, cloud.sq)
-        );
+        const ringPts = writeContour(ringBuffer, cloud, U, sc, t - rIdx * 0.18);
         const col = COLORS.gradasiRings[rIdx];
         const pulse = 0.55 + 0.25 * Math.sin(t * 2.2 - rIdx * 0.7 + cloud.phase);
 
@@ -714,14 +725,11 @@ export function startMegaMendungStage(canvas: HTMLCanvasElement): () => void {
     }
   };
 
-  if (isVisible) {
-    raf = requestAnimationFrame(tick);
-  }
-
   return () => {
     cancelAnimationFrame(raf);
     ro.disconnect();
     io.disconnect();
+    document.removeEventListener("visibilitychange", syncLoop);
     window.removeEventListener("resize", resize);
     window.removeEventListener("pointermove", onPointerMove);
     window.removeEventListener("pointerdown", onPointerDown);

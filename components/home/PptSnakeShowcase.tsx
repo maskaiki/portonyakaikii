@@ -5,6 +5,7 @@ import Image from "next/image";
 import { IMAGE_QUALITY, IMAGE_SIZES } from "@/lib/assetPreloader";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { attachClosedByFallback, closeTopLayer } from "@/lib/topLayerDialog";
 
 export interface PptItem {
   id: number;
@@ -33,6 +34,35 @@ export function PptSnakeShowcase() {
   const speedBoostRef = useRef(0);
   const isHoveredRef = useRef(false);
   const [inspectedDeck, setInspectedDeck] = useState<PptItem | null>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+
+    const dismiss = () => void closeTopLayer(dialog);
+    const onCancel = (e: Event) => {
+      e.preventDefault();
+      dismiss();
+    };
+    const onClose = () => setInspectedDeck(null);
+    const detachFallback = attachClosedByFallback(dialog, dismiss);
+
+    dialog.addEventListener("cancel", onCancel);
+    dialog.addEventListener("close", onClose);
+    return () => {
+      detachFallback();
+      dialog.removeEventListener("cancel", onCancel);
+      dialog.removeEventListener("close", onClose);
+    };
+  }, []);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog || !inspectedDeck) return;
+    dialog.removeAttribute("data-closing");
+    if (!dialog.open) dialog.showModal();
+  }, [inspectedDeck]);
 
   useEffect(() => {
     gsap.registerPlugin(ScrollTrigger);
@@ -56,8 +86,9 @@ export function PptSnakeShowcase() {
       }
     }, containerRef);
 
-    let animId: number;
+    let animId = 0;
     let isVisible = false;
+    let onScreen = false;
     let lastScrollY = window.scrollY;
 
     const onScroll = () => {
@@ -108,25 +139,32 @@ export function PptSnakeShowcase() {
     };
 
     const targetEl = containerRef.current;
+    // The loop runs only while the snake is on screen and the tab is active.
+    const syncLoop = () => {
+      const shouldRun = onScreen && !document.hidden;
+      if (shouldRun && !isVisible) {
+        isVisible = true;
+        animId = requestAnimationFrame(render);
+      } else if (!shouldRun && isVisible) {
+        isVisible = false;
+        cancelAnimationFrame(animId);
+      }
+    };
     const observer = new IntersectionObserver(
       ([entry]) => {
-        const visible = entry.isIntersecting;
-        if (visible && !isVisible) {
-          isVisible = true;
-          animId = requestAnimationFrame(render);
-        } else if (!visible && isVisible) {
-          isVisible = false;
-          cancelAnimationFrame(animId);
-        }
+        onScreen = entry.isIntersecting;
+        syncLoop();
       },
       { threshold: 0.05 }
     );
 
     if (targetEl) observer.observe(targetEl);
+    document.addEventListener("visibilitychange", syncLoop);
 
     return () => {
       cancelAnimationFrame(animId);
       observer.disconnect();
+      document.removeEventListener("visibilitychange", syncLoop);
       window.removeEventListener("scroll", onScroll);
       ctx.revert();
     };
@@ -149,11 +187,6 @@ export function PptSnakeShowcase() {
       >
         {/* Background Giant Typography with Scroll In/Out */}
         <div className="w-full px-5 sm:px-10 lg:px-14 xl:px-20 relative z-0 pointer-events-none flex flex-col justify-center">
-          <div className="flex items-center gap-2 mb-4 pointer-events-auto">
-            <span className="font-display text-[11px] font-bold tracking-[0.2em] text-[#38bdf8] uppercase bg-[#141824] px-3.5 py-1.5 rounded-full border border-white/15">
-              Hover to slow · Click slide to inspect
-            </span>
-          </div>
           <h3
             ref={titleRef}
             className="font-display text-5xl sm:text-7xl lg:text-8xl xl:text-[6.8rem] font-black uppercase tracking-tight leading-[0.92] text-[#f4f4ed] will-change-transform"
@@ -198,37 +231,37 @@ export function PptSnakeShowcase() {
         </div>
       </div>
 
-      {/* Slide Deck Inspection Lightbox Modal */}
-      {inspectedDeck && (
-        <div
-          onClick={() => setInspectedDeck(null)}
-          className="fixed inset-0 z-50 bg-black/85 backdrop-blur-xl flex items-center justify-center p-4 sm:p-8 animate-fadeIn"
-          role="dialog"
-          aria-modal="true"
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="relative max-w-4xl w-full bg-[#111112] border border-white/20 rounded-[28px] overflow-hidden shadow-2xl p-6 sm:p-8 flex flex-col gap-6"
-          >
-            <div className="flex items-center justify-between pb-4 border-b border-white/10">
-              <div>
-                <span className="font-display text-[11px] font-bold tracking-[0.2em] text-[#38bdf8] uppercase block">
-                  Pitch Deck Architecture
-                </span>
-                <h4 className="font-display text-xl sm:text-2xl font-black uppercase text-[#f4f4ed] mt-1">
-                  {inspectedDeck.title}
-                </h4>
-              </div>
+      {/* Slide Deck Inspection Lightbox (native top-layer dialog) */}
+      <dialog
+        ref={dialogRef}
+        aria-labelledby="deck-modal-title"
+        {...({ closedby: "any" } as Record<string, string>)}
+        className="work-modal w-full"
+        style={{ maxWidth: "min(92vw, 56rem)" }}
+      >
+        {inspectedDeck && (
+          <div className="relative w-full bg-[#111112] border border-white/20 rounded-[28px] overflow-hidden shadow-2xl p-6 flex flex-col gap-5">
+            <div className="flex items-center justify-between gap-4">
+              <h4
+                id="deck-modal-title"
+                className="font-display text-lg sm:text-xl font-black uppercase text-[#f4f4ed]"
+              >
+                {inspectedDeck.title}
+              </h4>
               <button
-                onClick={() => setInspectedDeck(null)}
-                className="w-10 h-10 rounded-full bg-white/10 hover:bg-[#0055FF] text-[#f4f4ed] hover:text-white flex items-center justify-center font-display font-bold transition-colors cursor-pointer"
-                aria-label="Close inspection modal"
+                type="button"
+                autoFocus
+                onClick={() => {
+                  if (dialogRef.current) void closeTopLayer(dialogRef.current);
+                }}
+                className="w-9 h-9 rounded-full bg-white/10 hover:bg-[#0055FF] text-[#f4f4ed] hover:text-white flex items-center justify-center font-display font-bold transition-colors cursor-pointer shrink-0"
+                aria-label="Close slide inspection"
               >
                 ✕
               </button>
             </div>
 
-            <div className="relative w-full aspect-video rounded-[18px] overflow-hidden bg-[#0d1017] border border-white/10">
+            <div className="relative w-full aspect-video rounded-[18px] overflow-hidden bg-[#111112]">
               <Image
                 src={inspectedDeck.image}
                 alt={inspectedDeck.title}
@@ -238,18 +271,9 @@ export function PptSnakeShowcase() {
                 className="object-contain"
               />
             </div>
-
-            <div className="flex flex-wrap items-center justify-between gap-4 pt-2">
-              <span className="font-brier italic text-base text-[#0055FF]">
-                Designed in Canva &amp; Keynote by Kaiki
-              </span>
-              <span className="font-sans text-xs text-[#f4f4ed]/90">
-                Optimized visual hierarchy, rhythm layout, and typographic structure.
-              </span>
-            </div>
           </div>
-        </div>
-      )}
+        )}
+      </dialog>
     </div>
   );
 }

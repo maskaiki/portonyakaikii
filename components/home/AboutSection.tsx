@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef } from "react";
 import Image from "next/image";
 import { CANDID_IMAGE, IMAGE_QUALITY, IMAGE_SIZES } from "@/lib/assetPreloader";
 import gsap from "gsap";
@@ -53,55 +53,82 @@ function TiltedCard({
   className?: string;
 }) {
   const cardRef = useRef<HTMLDivElement>(null);
-  const [glare, setGlare] = useState({ x: 50, y: 50, opacity: 0 });
+  const glareRef = useRef<HTMLDivElement>(null);
+  // Measured once per hover, in page coordinates so scrolling does not stale it.
+  const hoverRef = useRef<{
+    left: number;
+    top: number;
+    width: number;
+    height: number;
+    rotateX: (v: number) => void;
+    rotateY: (v: number) => void;
+  } | null>(null);
 
-  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+  const handleMouseEnter = () => {
     const el = cardRef.current;
     if (!el) return;
     const rect = el.getBoundingClientRect();
-    const px = (e.clientX - rect.left) / rect.width;
-    const py = (e.clientY - rect.top) / rect.height;
-    const rotateY = (px - 0.5) * 18;
-    const rotateX = (0.5 - py) * 18;
-
     gsap.to(el, {
-      rotateX,
-      rotateY,
       scale: 1.02,
+      transformPerspective: 1000,
       duration: 0.35,
       ease: "power2.out",
-      transformPerspective: 1000,
     });
+    const tilt = { duration: 0.35, ease: "power2.out" };
+    hoverRef.current = {
+      left: rect.left + window.scrollX,
+      top: rect.top + window.scrollY,
+      width: rect.width,
+      height: rect.height,
+      // quickTo needs GSAP's real property names, not the rotateX/rotateY aliases.
+      rotateX: gsap.quickTo(el, "rotationX", tilt),
+      rotateY: gsap.quickTo(el, "rotationY", tilt),
+    };
+  };
 
-    setGlare({ x: px * 100, y: py * 100, opacity: 0.35 });
+  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    const hover = hoverRef.current;
+    const glare = glareRef.current;
+    if (!hover || !glare) return;
+    const px = (e.pageX - hover.left) / hover.width;
+    const py = (e.pageY - hover.top) / hover.height;
+    hover.rotateY((px - 0.5) * 18);
+    hover.rotateX((0.5 - py) * 18);
+    glare.style.setProperty("--glare-x", `${px * 100}%`);
+    glare.style.setProperty("--glare-y", `${py * 100}%`);
+    glare.style.opacity = "0.35";
   };
 
   const handleMouseLeave = () => {
     const el = cardRef.current;
     if (!el) return;
+    hoverRef.current = null;
     gsap.to(el, {
       rotateX: 0,
       rotateY: 0,
       scale: 1,
       duration: 0.6,
       ease: "elastic.out(1, 0.5)",
+      overwrite: true,
     });
-    setGlare((prev) => ({ ...prev, opacity: 0 }));
+    if (glareRef.current) glareRef.current.style.opacity = "0";
   };
 
   return (
     <div
       ref={cardRef}
+      onMouseEnter={handleMouseEnter}
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
       style={{ transformStyle: "preserve-3d" }}
       className={`relative will-change-transform ${className}`}
     >
       <div
-        className="pointer-events-none absolute inset-0 z-20 transition-opacity duration-300"
+        ref={glareRef}
+        className="pointer-events-none absolute inset-0 z-20 opacity-0 transition-opacity duration-300"
         style={{
-          opacity: glare.opacity,
-          background: `radial-gradient(circle at ${glare.x}% ${glare.y}%, rgba(255,255,255,0.8), transparent 60%)`,
+          background:
+            "radial-gradient(circle at var(--glare-x, 50%) var(--glare-y, 50%), rgba(255,255,255,0.8), transparent 60%)",
         }}
       />
       {children}

@@ -2,6 +2,7 @@
 
 import React, { useState, useRef, useEffect, useCallback } from "react";
 import Image from "next/image";
+import { Spotlight } from "@/components/shared/Spotlight";
 import { IMAGE_QUALITY, IMAGE_SIZES, WEB_PREVIEW_IMAGES } from "@/lib/assetPreloader";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -298,8 +299,8 @@ export function SelectedWorkSection() {
       />
 
       {/* Ambient Blue & Ice Gallery Spotlights */}
-      <div className="absolute top-[12%] left-[18%] w-[520px] h-[520px] rounded-full bg-[#0055FF]/12 blur-[150px] pointer-events-none" />
-      <div className="absolute top-[48%] right-[12%] w-[480px] h-[480px] rounded-full bg-[#38bdf8]/10 blur-[160px] pointer-events-none" />
+      <Spotlight rgb="0, 85, 255" alpha={0.12} size={520} blur={150} position={{ top: "12%", left: "18%" }} />
+      <Spotlight rgb="56, 189, 248" alpha={0.1} size={480} blur={160} position={{ top: "48%", right: "12%" }} />
 
       {/* Top 3D Paper-Cut Layered Wave Relief Divider */}
       <div className="absolute top-0 inset-x-0 w-full overflow-hidden leading-none pointer-events-none z-20">
