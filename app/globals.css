@@ -328,8 +328,3 @@ dialog.work-modal[open]:where(:not([data-closing])) {
   content-visibility: auto;
   contain-intrinsic-size: auto none auto 950px;
 }
-
-.deferred-section-footer {
-  content-visibility: auto;
-  contain-intrinsic-size: auto none auto 780px;
-}

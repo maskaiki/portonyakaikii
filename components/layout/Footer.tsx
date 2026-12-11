@@ -1,313 +1,141 @@
 "use client";
 
-import React, { useState, useRef, useEffect } from "react";
-import dynamic from "next/dynamic";
-import CloverMark from "@/components/shared/CloverMark";
+import { useEffect, useRef, useState } from "react";
 
-const WebThreads = dynamic(() => import("@/components/shared/WebThreads"), {
-  ssr: false,
-});
-
-const CORE_PILLARS = [
-  "ANTIGRAVITY",
-  "GOOGLE AI STUDIO",
-  "NEXT.JS & TAILWIND",
-  "GITHUB & VERCEL",
-  "CANVA",
-  "CAPCUT",
-];
+const EMAIL = "mwrifky@gmail.com";
 
 const NAV_LINKS = [
-  { num: "01", label: "Explore", href: "#hero" },
-  { num: "02", label: "About", href: "#about" },
-  { num: "03", label: "Work", href: "#work" },
-  { num: "04", label: "Arsenal", href: "#skills" },
-  { num: "05", label: "Journey", href: "#journey" },
+  { label: "Explore", href: "#hero" },
+  { label: "About", href: "#about" },
+  { label: "Work", href: "#work" },
+  { label: "Arsenal", href: "#skills" },
+  { label: "Journey", href: "#journey" },
+];
+
+const SOCIAL_LINKS = [
+  { label: "Instagram", href: "https://instagram.com/mrifkywicaksana" },
+  { label: "GitHub", href: "https://github.com/maskaiki" },
+  {
+    label: "LinkedIn",
+    href: "https://www.linkedin.com/search/results/all/?keywords=Mohammad%20Rifky%20Wicaksana",
+  },
 ];
 
 export function Footer() {
   const [copied, setCopied] = useState(false);
-  const [showThreads, setShowThreads] = useState(false);
-  const email = "mwrifky@gmail.com";
+  const resetTimerRef = useRef<number>(0);
 
-  const footerRef = useRef<HTMLElement>(null);
-  const cloverRef = useRef<HTMLDivElement>(null);
-  const bgTitleRef = useRef<HTMLHeadingElement>(null);
+  useEffect(() => () => window.clearTimeout(resetTimerRef.current), []);
 
-  useEffect(() => {
-    const el = footerRef.current;
-    if (!el || showThreads) return;
-
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setShowThreads(true);
-          observer.disconnect();
-        }
-      },
-      { rootMargin: "400px 0px" }
-    );
-    observer.observe(el);
-
-    return () => observer.disconnect();
-  }, [showThreads]);
-
-  const handleCopyEmail = () => {
-    navigator.clipboard.writeText(email);
+  const handleCopyEmail = async () => {
+    try {
+      await navigator.clipboard.writeText(EMAIL);
+    } catch {
+      window.location.href = `mailto:${EMAIL}`;
+      return;
+    }
     setCopied(true);
-    setTimeout(() => setCopied(false), 2500);
-  };
-
-  const scrollToTop = () => {
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  };
-
-  const handleMouseMove = (e: React.MouseEvent<HTMLElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    const nx = (e.clientX - rect.left) / rect.width - 0.5;
-    const ny = (e.clientY - rect.top) / rect.height - 0.5;
-
-    if (cloverRef.current) {
-      cloverRef.current.style.transform = `translate3d(${(-nx * 20).toFixed(2)}px, ${(-ny * 16).toFixed(2)}px, 0) rotateZ(${(nx * 12).toFixed(2)}deg)`;
-    }
-
-    if (bgTitleRef.current) {
-      bgTitleRef.current.style.transform = `translate3d(${(-nx * 28).toFixed(2)}px, 0, 0)`;
-    }
+    window.clearTimeout(resetTimerRef.current);
+    resetTimerRef.current = window.setTimeout(() => setCopied(false), 2500);
   };
 
   return (
     <footer
-      ref={footerRef}
       id="contact"
-      onMouseMove={handleMouseMove}
-      className="deferred-section-footer relative w-full bg-[#f4f4ed] pt-10 pb-8 overflow-hidden scroll-mt-10"
+      className="relative w-full bg-[#f4f4ed] px-4 sm:px-8 lg:px-12 pt-10 pb-8 scroll-mt-10"
     >
-      {/* Full-Width Edge-to-Edge Outer Padding */}
-      <div className="w-full px-4 sm:px-8 lg:px-12">
-        <div className="relative rounded-[2rem] bg-[#111112] text-[#f4f4ed] overflow-hidden border border-[#111112]">
-          {/* Topographic Lines Inside Footer */}
-          <div
-            className="absolute inset-0 pointer-events-none opacity-15"
-            style={{
-              backgroundImage:
-                "url('/assets/shared/67dbeba158707fa1cd5e5e45_blobs_footer_1.svg')",
-              backgroundSize: "cover",
-              backgroundPosition: "center",
-            }}
-          />
+      <div className="relative rounded-[2rem] bg-[#111112] text-[#f4f4ed] overflow-hidden">
+        {/* Topographic Lines Inside Footer */}
+        <div
+          className="absolute inset-0 pointer-events-none opacity-15"
+          style={{
+            backgroundImage:
+              "url('/assets/shared/67dbeba158707fa1cd5e5e45_blobs_footer_1.svg')",
+            backgroundSize: "cover",
+            backgroundPosition: "center",
+          }}
+          aria-hidden="true"
+        />
 
-          {/* Interactive WebGL2 WebThreads Layer across the Footer Horizon */}
-          <div className="absolute inset-x-0 bottom-0 h-[520px] sm:h-[580px] z-[2]">
-            {showThreads && (
-              <WebThreads
-                colors={["#0055FF", "#38bdf8", "#60a5fa", "#f4f4ed"]}
-                coreColor="#ffffff"
-                threadCount={10}
-                speed={0.22}
-                frequency={4.5}
-                spread={0.26}
-                taper={0.9}
-                position={0.52}
-                pinch={0.5}
-                nodes={2}
-                glow={0.026}
-                falloff={0.6}
-                thickness={1.2}
-                brightness={0.85}
-                opacity={0.92}
-                depth={0.65}
-                pulses={0.35}
-                mirror={true}
-                shimmer={true}
-                fade={0.14}
-                grain={0.04}
-                intro={true}
-                mouseInteraction={true}
-                mouseStrength={0.65}
-                pulseOnClick={true}
-              />
-            )}
+        <div className="relative px-6 sm:px-12 lg:px-16 xl:px-24 pt-24 sm:pt-32 pb-10 sm:pb-14">
+          <h2 className="font-display text-5xl sm:text-7xl md:text-8xl xl:text-9xl font-black uppercase tracking-tight leading-[0.92] text-center text-[#f4f4ed] max-w-6xl mx-auto text-balance">
+            LET&rsquo;S BUILD YOUR{" "}
+            <span className="font-brier italic font-normal text-[#0055FF]">
+              portfolio
+            </span>{" "}
+            WEB.
+          </h2>
+
+          <div className="mt-12 flex flex-col sm:flex-row items-center justify-center gap-4">
+            <button
+              type="button"
+              onClick={handleCopyEmail}
+              className="inline-flex items-center justify-center min-w-[17rem] px-8 py-4 bg-[#f4f4ed] hover:bg-[#0055FF] hover:text-white text-[#111112] transition-colors cursor-pointer"
+              aria-label={`Copy email address ${EMAIL}`}
+            >
+              <span aria-live="polite" className="font-display text-xs font-extrabold uppercase tracking-wider">
+                {copied ? "Email Copied" : EMAIL}
+              </span>
+            </button>
+
+            <a
+              href={`mailto:${EMAIL}`}
+              className="inline-flex items-center px-7 py-4 bg-[#0055FF] hover:bg-[#f4f4ed] !text-white hover:!text-[#111112] transition-colors"
+            >
+              <span className="font-display text-xs font-extrabold uppercase tracking-wider">
+                Send Email <span aria-hidden="true">↗</span>
+              </span>
+            </a>
           </div>
 
-          <div className="relative z-10 pt-16 pb-12 px-6 sm:px-12 lg:px-16 xl:px-24 flex flex-col items-center pointer-events-none">
-            <span className="font-display text-xs font-extrabold tracking-[0.2em] text-[#f4f4ed] uppercase mb-3">
-              Contact &amp; Collab
-            </span>
-
-            <div className="mb-2 flex flex-col items-center select-none">
-              <span className="font-brier italic text-3xl sm:text-5xl text-[#0055FF]">
-                Rifky Wicaksana
-              </span>
-            </div>
-
-            {/* Giant Parallax Headline */}
-            <h2
-              ref={bgTitleRef}
-              className="font-display text-4xl sm:text-6xl md:text-8xl font-black uppercase tracking-tight text-center text-[#f4f4ed] mb-4 will-change-transform transition-transform duration-500 ease-out"
+          <div className="mt-24 sm:mt-32 flex flex-col lg:flex-row items-center justify-between gap-8">
+            <nav
+              aria-label="Footer"
+              className="flex flex-wrap justify-center gap-x-8 gap-y-3"
             >
-              LET&rsquo;S BUILD YOUR{" "}
-              <span className="font-brier italic font-normal text-[#0055FF]">
-                portfolio
-              </span>{" "}
-              WEB.
-            </h2>
-
-            <p className="font-sans text-sm sm:text-base text-[#f4f4ed] max-w-xl text-center mb-8 leading-relaxed">
-              Want a standout front-end portfolio website like this, Canva
-              graphic design, or CapCut video edits? Copy my email below or
-              reach out on socials.
-            </p>
-
-            {/* Copy Gmail + Direct Mailto Buttons */}
-            <div className="flex flex-col sm:flex-row items-center gap-4 mb-16 pointer-events-auto">
-              <button
-                onClick={handleCopyEmail}
-                className="inline-flex items-center gap-3 px-8 py-4 bg-[#f4f4ed] hover:bg-[#0055FF] hover:text-white text-[#111112] font-display text-xs font-extrabold uppercase tracking-wider transition-colors cursor-pointer"
-                aria-label="Copy email address"
-              >
-                <span>{copied ? "Copied: mwrifky@gmail.com" : email}</span>
-              </button>
-
-              <a
-                href={`mailto:${email}`}
-                className="inline-flex items-center gap-2 px-7 py-4 bg-[#18181a] border border-white/20 hover:border-white text-xs font-display font-extrabold uppercase tracking-wider !text-[#f4f4ed] transition-colors"
-              >
-                <span>Send Email</span>
-                <span>↗</span>
-              </a>
-            </div>
-
-            {/* Full-Width Three-Column Layout: Left Navigation | Center CloverMark | Right Socials */}
-            <div className="w-full grid grid-cols-1 md:grid-cols-3 items-center gap-10 md:gap-8 mb-12 pt-12">
-              {/* Left Column: SITEMAP / NAVIGATION */}
-              <div className="flex flex-col items-center md:items-start text-center md:text-left pointer-events-auto">
-                <span className="font-display text-xs font-extrabold uppercase tracking-[0.2em] text-[#38bdf8] mb-6">
-                  Navigation
-                </span>
-                <nav className="flex flex-col gap-3 sm:gap-4">
-                  {NAV_LINKS.map((item) => (
-                    <a
-                      key={item.num}
-                      href={item.href}
-                      className="group flex items-baseline gap-3.5 font-display text-2xl sm:text-3xl md:text-4xl xl:text-5xl font-black uppercase tracking-tight !text-[#f4f4ed] hover:!text-[#38bdf8] hover:translate-x-2 transition-all drop-shadow-[0_4px_16px_rgba(0,0,0,0.85)]"
-                    >
-                      <span className="font-brier italic text-base sm:text-lg text-[#0055FF] group-hover:text-[#38bdf8] transition-colors">
-                        {item.num}
-                      </span>
-                      <span>{item.label}</span>
-                    </a>
-                  ))}
-                </nav>
-              </div>
-
-              {/* Center Column: CloverMark (PlasmaWave) Halo */}
-              <div className="flex flex-col items-center justify-center text-center px-2 sm:px-4 py-4 pointer-events-auto">
-                {/* Masked PlasmaWave CloverMark Emblem */}
-                <div
-                  ref={cloverRef}
-                  className="relative flex items-center justify-center will-change-transform transition-transform duration-500 ease-out opacity-95 drop-shadow-[0_0_40px_rgba(0,85,255,0.45)] my-2"
+              {NAV_LINKS.map((item) => (
+                <a
+                  key={item.href}
+                  href={item.href}
+                  className="!text-[#f4f4ed] hover:!text-[#38bdf8] transition-colors"
                 >
-                  <CloverMark
-                    size={240}
-                    className="w-[190px] sm:w-[220px] md:w-[250px]"
-                    plasmaProps={{
-                      color1: "#0055FF",
-                      color2: "#38bdf8",
-                      color3: "#f4f4ed",
-                      backgroundColor: "#0c0b10",
-                      speed: 0.9,
-                      scale: 2.1,
-                      intensity: 1.25,
-                    }}
-                  />
-                </div>
-              </div>
+                  <span className="font-display text-sm font-extrabold uppercase tracking-[0.14em]">
+                    {item.label}
+                  </span>
+                </a>
+              ))}
+            </nav>
 
-              {/* Right Column: SOCIALS & CHANNELS */}
-              <div className="flex flex-col items-center md:items-end text-center md:text-right pointer-events-auto">
-                <span className="font-display text-xs font-extrabold uppercase tracking-[0.2em] text-[#38bdf8] mb-6">
-                  Connect &amp; Socials
-                </span>
-                <div className="flex flex-col gap-5 sm:gap-6">
-                  <a
-                    href="https://instagram.com/mrifkywicaksana"
-                    target="_blank"
-                    rel="noreferrer"
-                    className="group flex flex-col items-center md:items-end !text-[#f4f4ed] hover:!text-[#38bdf8] transition-colors"
-                  >
-                    <span className="font-display text-2xl sm:text-3xl md:text-4xl xl:text-5xl font-black uppercase leading-none group-hover:-translate-x-2 transition-transform drop-shadow-[0_4px_16px_rgba(0,0,0,0.85)]">
-                      Instagram ↗
-                    </span>
-                    <span className="font-display text-xs sm:text-sm font-bold tracking-wider uppercase text-[#38bdf8] mt-1.5 drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]">
-                      @mrifkywicaksana
-                    </span>
-                  </a>
-
-                  <a
-                    href="https://github.com/maskaiki"
-                    target="_blank"
-                    rel="noreferrer"
-                    className="group flex flex-col items-center md:items-end !text-[#f4f4ed] hover:!text-[#38bdf8] transition-colors"
-                  >
-                    <span className="font-display text-2xl sm:text-3xl md:text-4xl xl:text-5xl font-black uppercase leading-none group-hover:-translate-x-2 transition-transform drop-shadow-[0_4px_16px_rgba(0,0,0,0.85)]">
-                      GitHub ↗
-                    </span>
-                    <span className="font-display text-xs sm:text-sm font-bold tracking-wider uppercase text-[#38bdf8] mt-1.5 drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]">
-                      maskaiki
-                    </span>
-                  </a>
-
-                  <a
-                    href="https://www.linkedin.com/search/results/all/?keywords=Mohammad%20Rifky%20Wicaksana"
-                    target="_blank"
-                    rel="noreferrer"
-                    className="group flex flex-col items-center md:items-end !text-[#f4f4ed] hover:!text-[#38bdf8] transition-colors"
-                  >
-                    <span className="font-display text-2xl sm:text-3xl md:text-4xl xl:text-5xl font-black uppercase leading-none group-hover:-translate-x-2 transition-transform drop-shadow-[0_4px_16px_rgba(0,0,0,0.85)]">
-                      LinkedIn ↗
-                    </span>
-                    <span className="font-display text-xs sm:text-sm font-bold tracking-wider uppercase text-[#38bdf8] mt-1.5 drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]">
-                      Mohammad Rifky Wicaksana
-                    </span>
-                  </a>
-
-                  <div className="flex flex-col items-center md:items-end text-[#f4f4ed]">
-                    <span className="font-display text-2xl sm:text-3xl md:text-4xl xl:text-5xl font-black uppercase leading-none drop-shadow-[0_4px_16px_rgba(0,0,0,0.85)]">
-                      TikTok
-                    </span>
-                    <span className="font-display text-xs sm:text-sm font-bold tracking-wider uppercase text-[#38bdf8] mt-1.5 drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]">
-                      @maskaiki &bull; Coming soon
-                    </span>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Bottom Core Platforms Strip */}
-            <div className="w-full pt-8 flex items-center justify-between gap-4 flex-wrap">
-              {CORE_PILLARS.map((pillar, i) => (
-                <span
-                  key={i}
-                  className="font-display text-xs sm:text-sm font-black tracking-[0.22em] text-[#f4f4ed] hover:text-[#38bdf8] transition-colors uppercase"
+            <div className="flex flex-wrap justify-center gap-x-8 gap-y-3">
+              {SOCIAL_LINKS.map((item) => (
+                <a
+                  key={item.label}
+                  href={item.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="!text-[#f4f4ed] hover:!text-[#38bdf8] transition-colors"
                 >
-                  {pillar}
-                </span>
+                  <span className="font-display text-xl sm:text-2xl font-black uppercase tracking-tight">
+                    {item.label} <span aria-hidden="true">↗</span>
+                  </span>
+                </a>
               ))}
             </div>
           </div>
         </div>
       </div>
 
-      {/* Bottom Copyright & Back to Top */}
-      <div className="w-full px-6 sm:px-12 mt-5 flex flex-col sm:flex-row items-center justify-between text-[#111112] font-display text-[11px] font-extrabold uppercase tracking-wider">
-        <span>© 2026 KAIKI · MOHAMMAD RIFKY WICAKSANA</span>
+      {/* Copyright & Back to Top */}
+      <div className="px-2 sm:px-4 mt-5 flex flex-col sm:flex-row items-center justify-between gap-2 text-[#111112] font-display text-[11px] font-extrabold uppercase tracking-wider">
+        <span>© 2026 KAIKI</span>
         <button
-          onClick={scrollToTop}
-          className="mt-2 sm:mt-0 flex items-center gap-1.5 hover:text-[#0055FF] transition-colors cursor-pointer"
+          type="button"
+          onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+          className="hover:text-[#0055FF] transition-colors cursor-pointer"
         >
-          <span>Back to Top</span>
-          <span>↑</span>
+          <span className="font-display text-[11px] font-extrabold uppercase tracking-wider">
+            Back to Top <span aria-hidden="true">↑</span>
+          </span>
         </button>
       </div>
     </footer>
