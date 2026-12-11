@@ -7,66 +7,56 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { FrontEndWebRibbon, type WebProjectItem } from "./FrontEndWebRibbon";
 import { attachClosedByFallback, closeTopLayer } from "@/lib/topLayerDialog";
 
-export type WebProject = WebProjectItem;
-
-const WEB_PROJECTS: WebProject[] = [
+const WEB_PROJECTS: WebProjectItem[] = [
   {
-    id: "web-01",
+    id: "web-agra",
     num: "01",
-    title: "Personal Portfolio Website",
+    title: "AGRA Center",
     description:
-      "Interactive single-scroll portfolio website built with kinetic typography, real-time canvas physics, and responsive front-end architecture.",
-    previewImage: "/assets/about/obj-frontend.webp",
-    liveUrl: "https://www.heyitskaikii.my.id",
-    tags: ["Next.js", "Tailwind CSS", "GSAP"],
+      "Platform belajar mandiri dan asesmen adaptif TKA jenjang SMP berbasis mastery learning.",
+    previewImage: "/assets/projects/web-agra.webp",
+    liveUrl: "https://agra.center",
   },
   {
-    id: "web-02",
+    id: "web-utbex",
     num: "02",
-    title: "Design System & UI Library",
+    title: "UTBEX Indonesia",
     description:
-      "Modular front-end component architecture featuring dark-mode tokens, accessible state management, and fluid motion primitives.",
-    previewImage: "/assets/about/obj-design.webp",
-    isConcept: true,
-    conceptDetails: {
-      role: "Front-End Developer & UI Designer",
-      timeline: "2026",
-      deliverables: ["Design Tokens", "Component Sandbox", "Micro-Interactions"],
-      summary:
-        "A modular, high-contrast design system crafted for rapid prototyping of creative portfolios and editorial platforms with zero visual clutter.",
-    },
-    tags: ["Design System", "TypeScript", "Tailwind CSS"],
+      "Website social enterprise dan pusat pengembangan ekonomi kreatif desa di Malang Selatan.",
+    previewImage: "/assets/projects/web-utbex.webp",
+    liveUrl: "https://utbex.id",
   },
   {
-    id: "web-03",
+    id: "web-ukaisya",
     num: "03",
-    title: "Visual Photo Archive & Lab",
+    title: "Ukaisya",
     description:
-      "Lightweight interactive digital gallery showcasing photography, typographic hierarchy, and responsive CSS layout systems.",
-    previewImage: "/assets/about/obj-photo.webp",
-    isConcept: true,
-    conceptDetails: {
-      role: "Creative Technologist",
-      timeline: "2026",
-      deliverables: ["Responsive Gallery", "Canvas Physics", "Performance Tuning"],
-      summary:
-        "An experimental playground exploring spatial layout compositions, smooth gesture interactions, and high-performance image loading.",
-    },
-    tags: ["React", "Motion", "Interactive"],
+      "Website katalog produk dan pemesanan produsen gula merah tebu murni asal Kediri untuk pasar retail & HORECA.",
+    previewImage: "/assets/projects/web-ukaisya.webp",
+    liveUrl: "https://ukaisya.id",
+  },
+  {
+    id: "web-asc",
+    num: "04",
+    title: "UKM ASC UM",
+    description:
+      "Portal profil, program pembinaan, dan agenda resmi UKM Al-Qur'an Study Club Universitas Negeri Malang.",
+    previewImage: "/assets/projects/web-asc.webp",
+    liveUrl: "https://ormawa.um.ac.id/asc-ukm/",
   },
 ];
 
 const GRAPHIC_DESIGNS = [
-  { id: 1, title: "Choose Your June Cat · ASC UM", image: "/assets/designs/design-1.webp" },
-  { id: 2, title: "Maulid Nabi 1448 H · ASC UM", image: "/assets/designs/design-2.webp" },
-  { id: 3, title: "AKSI Indosiar 2026 Support Poster", image: "/assets/designs/design-3.webp" },
-  { id: 4, title: "Rekap Kabar Juara ASC 2026", image: "/assets/designs/design-4.webp" },
-  { id: 5, title: "SYIAR UKM ASC 2026", image: "/assets/designs/design-5.webp" },
-  { id: 6, title: "Tahun Baru Islam 1 Muharram 1448 H", image: "/assets/designs/design-6.webp" },
-  { id: 7, title: "Sema'an Akbar & Lailatul Qiro'ah", image: "/assets/designs/design-7.webp" },
-  { id: 8, title: "Mahasiswa Berprestasi Semester Genap", image: "/assets/designs/design-8.webp" },
-  { id: 9, title: "Mahasiswa Berprestasi Semester Ganjil", image: "/assets/designs/design-9.webp" },
-  { id: 10, title: "Halalbihalal Keluarga Besar ASC 2026", image: "/assets/designs/design-10.webp" },
+  { id: 1, title: "Mahasiswa Berprestasi Semester Ganjil", image: "/assets/designs/design-1.webp" },
+  { id: 2, title: "Rekap Kabar Juara ASC 2026", image: "/assets/designs/design-2.webp" },
+  { id: 3, title: "Mahasiswa Berprestasi Semester Genap", image: "/assets/designs/design-3.webp" },
+  { id: 4, title: "AKSI Indosiar 2026 Support Poster", image: "/assets/designs/design-4.webp" },
+  { id: 5, title: "Tahun Baru Islam 1 Muharram 1448 H", image: "/assets/designs/design-5.webp" },
+  { id: 6, title: "Maulid Nabi 1448 H · ASC UM", image: "/assets/designs/design-6.webp" },
+  { id: 7, title: "SYIAR UKM ASC 2026", image: "/assets/designs/design-7.webp" },
+  { id: 8, title: "Halalbihalal Keluarga Besar ASC 2026", image: "/assets/designs/design-8.webp" },
+  { id: 9, title: "Sema'an Akbar & Lailatul Qiro'ah", image: "/assets/designs/design-9.webp" },
+  { id: 10, title: "Choose Your June Cat · ASC UM", image: "/assets/designs/design-10.webp" },
 ];
 
 export function SelectedWorkSection() {
@@ -75,7 +65,6 @@ export function SelectedWorkSection() {
   const webGridRef = useRef<HTMLDivElement>(null);
   const ringRef = useRef<HTMLDivElement>(null);
   const cylinderStageRef = useRef<HTMLDivElement>(null);
-  const activeNumRef = useRef<HTMLSpanElement>(null);
   const activeTitleRef = useRef<HTMLParagraphElement>(null);
 
   const rotationRef = useRef({ y: 0 });
@@ -87,9 +76,7 @@ export function SelectedWorkSection() {
   const activeIdxRef = useRef(0);
 
   const [inspectedPoster, setInspectedPoster] = useState<(typeof GRAPHIC_DESIGNS)[0] | null>(null);
-  const [selectedConcept, setSelectedConcept] = useState<WebProject | null>(null);
   const posterDialogRef = useRef<HTMLDialogElement>(null);
-  const conceptDialogRef = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
     const dialog = posterDialogRef.current;
@@ -123,38 +110,6 @@ export function SelectedWorkSection() {
     if (!dialog.open) dialog.showModal();
   }, [inspectedPoster]);
 
-  useEffect(() => {
-    const dialog = conceptDialogRef.current;
-    if (!dialog) return;
-
-    const onCancel = (e: Event) => {
-      e.preventDefault();
-      void closeTopLayer(dialog);
-    };
-    const onClose = () => {
-      dialog.returnValue = "";
-      setSelectedConcept(null);
-    };
-    const detachFallback = attachClosedByFallback(dialog, () => {
-      void closeTopLayer(dialog);
-    });
-
-    dialog.addEventListener("cancel", onCancel);
-    dialog.addEventListener("close", onClose);
-    return () => {
-      detachFallback();
-      dialog.removeEventListener("cancel", onCancel);
-      dialog.removeEventListener("close", onClose);
-    };
-  }, []);
-
-  useEffect(() => {
-    const dialog = conceptDialogRef.current;
-    if (!dialog || !selectedConcept) return;
-    dialog.removeAttribute("data-closing");
-    if (!dialog.open) dialog.showModal();
-  }, [selectedConcept]);
-
   const count = GRAPHIC_DESIGNS.length;
   const angleStep = 360 / count;
   const radius = 580;
@@ -162,14 +117,6 @@ export function SelectedWorkSection() {
   // Direct DOM highlight update with smooth GSAP flip to prevent full React tree re-renders
   const updateActiveCardVisuals = useCallback(
     (activeIdx: number) => {
-      if (activeNumRef.current) {
-        activeNumRef.current.textContent = `Visual ${String(activeIdx + 1).padStart(2, "0")} / ${count}`;
-        gsap.fromTo(
-          activeNumRef.current,
-          { y: -6, opacity: 0.4 },
-          { y: 0, opacity: 1, duration: 0.22, ease: "power2.out" }
-        );
-      }
       if (activeTitleRef.current) {
         activeTitleRef.current.textContent = GRAPHIC_DESIGNS[activeIdx]?.title || "";
         gsap.fromTo(
@@ -198,7 +145,7 @@ export function SelectedWorkSection() {
         }
       }
     },
-    [count]
+    []
   );
 
   // Continuous Auto-Spin Loop (Pauses when off-screen, zero React state re-renders!)
@@ -376,90 +323,29 @@ export function SelectedWorkSection() {
       </div>
 
       <div className="w-full px-5 sm:px-10 lg:px-14 xl:px-20 relative z-10 space-y-28 pt-8">
-        {/* Section Header with Quick Discovery Category Bar */}
-        <div
-          ref={headerRef}
-          className="flex flex-col gap-8 pb-8 will-change-transform"
-        >
-          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
-            <div>
-              <span className="font-display text-xs font-extrabold tracking-[0.2em] text-[#60a5fa] uppercase block mb-3">
-                Selected Work
-              </span>
-              <h2 className="font-display text-4xl sm:text-6xl lg:text-8xl font-black uppercase tracking-tight text-[#f4f4ed] leading-[0.92]">
-                WEB, VISUALS &amp; <br />
-                <span className="font-brier italic font-normal text-[#0055FF]">
-                  motion archive.
-                </span>
-              </h2>
-            </div>
-            <p className="max-w-md font-sans text-sm sm:text-base text-[#f4f4ed] leading-relaxed">
-              Explore three front-end web builds, ten 3:4 graphic posters in an interactive 3D cylinder, followed by slide decks and video reel below.
-            </p>
-          </div>
-
-          {/* Discovery category links */}
-          <nav aria-label="Selected work categories" className="flex flex-wrap items-baseline gap-x-8 gap-y-3">
-            <a
-              href="#work-web"
-              className="group inline-flex items-baseline gap-2 font-display text-xs sm:text-[13px] font-extrabold uppercase tracking-[0.14em] text-[#f4f4ed] hover:text-[#38bdf8] focus-visible:text-[#38bdf8] focus-visible:outline-none transition-colors"
-            >
-              <span className="font-brier italic font-normal normal-case tracking-normal text-[#0055FF] group-hover:text-[#38bdf8] text-base">01</span>
-              Web Builds · 3
-            </a>
-            <a
-              href="#work-posters"
-              className="group inline-flex items-baseline gap-2 font-display text-xs sm:text-[13px] font-extrabold uppercase tracking-[0.14em] text-[#f4f4ed] hover:text-[#38bdf8] focus-visible:text-[#38bdf8] focus-visible:outline-none transition-colors"
-            >
-              <span className="font-brier italic font-normal normal-case tracking-normal text-[#0055FF] group-hover:text-[#38bdf8] text-base">02</span>
-              Posters · 10
-            </a>
-            <a
-              href="#work-ppt"
-              className="group inline-flex items-baseline gap-2 font-display text-xs sm:text-[13px] font-extrabold uppercase tracking-[0.14em] text-[#f4f4ed] hover:text-[#38bdf8] focus-visible:text-[#38bdf8] focus-visible:outline-none transition-colors"
-            >
-              <span className="font-brier italic font-normal normal-case tracking-normal text-[#0055FF] group-hover:text-[#38bdf8] text-base">03</span>
-              Slide Decks · 10
-            </a>
-            <a
-              href="#work-video"
-              className="group inline-flex items-baseline gap-2 font-display text-xs sm:text-[13px] font-extrabold uppercase tracking-[0.14em] text-[#f4f4ed] hover:text-[#38bdf8] focus-visible:text-[#38bdf8] focus-visible:outline-none transition-colors"
-            >
-              <span className="font-brier italic font-normal normal-case tracking-normal text-[#0055FF] group-hover:text-[#38bdf8] text-base">04</span>
-              Video Reel · 1
-            </a>
-            <a
-              href="#work-monument"
-              className="group inline-flex items-baseline gap-2 font-display text-xs sm:text-[13px] font-extrabold uppercase tracking-[0.14em] text-[#f4f4ed] hover:text-[#38bdf8] focus-visible:text-[#38bdf8] focus-visible:outline-none transition-colors"
-            >
-              <span className="font-brier italic font-normal normal-case tracking-normal text-[#0055FF] group-hover:text-[#38bdf8] text-base">05</span>
-              Monument · 16
-            </a>
-          </nav>
+        <div ref={headerRef} className="will-change-transform">
+          <h2 className="font-display text-4xl sm:text-6xl lg:text-8xl font-black uppercase tracking-tight text-[#f4f4ed] leading-[0.92]">
+            WEB, VISUALS &amp; <br />
+            <span className="font-brier italic font-normal text-[#0055FF]">
+              motion archive.
+            </span>
+          </h2>
         </div>
 
-        {/* ── PART 1: 3 WEB PROJECTS (16:9 Curved WebGL Kinetic Ribbon) ─ */}
+        {/* ── PART 1: 4 WEB PROJECTS (16:9 Curved WebGL Kinetic Ribbon) ─ */}
         <div id="work-web" ref={webGridRef} className="will-change-transform">
-          <FrontEndWebRibbon
-            projects={WEB_PROJECTS}
-            onOpenConcept={setSelectedConcept}
-          />
+          <FrontEndWebRibbon projects={WEB_PROJECTS} />
         </div>
 
         {/* ── PART 2: 10 GRAPHIC DESIGNS (Exact 3:4 Liquid Glass Cylinder) ─ */}
         <div id="work-posters">
           <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
-            <div>
-              <h3 className="font-display text-2xl sm:text-3xl font-black uppercase tracking-tight text-[#f4f4ed]">
-                Graphic Design{" "}
-                <span className="font-brier italic font-normal text-[#0055FF] lowercase ml-1">
-                  (10 works in 3D space)
-                </span>
-              </h3>
-              <p className="font-sans text-sm text-[#f4f4ed] mt-1">
-                Drag to spin or click any 3:4 poster to inspect in full resolution.
-              </p>
-            </div>
+            <h3 className="font-display text-2xl sm:text-3xl font-black uppercase tracking-tight text-[#f4f4ed]">
+              Graphic Design{" "}
+              <span className="font-brier italic font-normal text-[#0055FF] lowercase ml-1">
+                ({count})
+              </span>
+            </h3>
 
             <div className="flex items-center gap-3">
               <button
@@ -546,12 +432,6 @@ export function SelectedWorkSection() {
 
           {/* Active Poster Title Readout with Inspect Button */}
           <div className="text-center mt-3 flex flex-col items-center">
-            <span
-              ref={activeNumRef}
-              className="font-display text-[11px] font-bold uppercase tracking-[0.2em] text-[#38bdf8] block"
-            >
-              Visual 01 / {count}
-            </span>
             <p
               ref={activeTitleRef}
               className="font-display text-lg sm:text-xl font-black uppercase text-[#f4f4ed] mt-1"
@@ -581,18 +461,13 @@ export function SelectedWorkSection() {
       >
         {inspectedPoster && (
           <div className="relative w-full bg-[#111112] border border-white/20 rounded-[28px] overflow-hidden shadow-2xl p-6 flex flex-col gap-5">
-            <div className="flex items-center justify-between pb-3 border-b border-white/10">
-              <div>
-                <span className="font-display text-[11px] font-bold tracking-[0.2em] text-[#38bdf8] uppercase block">
-                  Graphic Poster Archive
-                </span>
-                <h1
-                  id="poster-modal-title"
-                  className="font-display text-lg sm:text-xl font-black uppercase text-[#f4f4ed] mt-0.5"
-                >
-                  {inspectedPoster.title}
-                </h1>
-              </div>
+            <div className="flex items-center justify-between gap-4">
+              <h1
+                id="poster-modal-title"
+                className="font-display text-lg sm:text-xl font-black uppercase text-[#f4f4ed]"
+              >
+                {inspectedPoster.title}
+              </h1>
               <button
                 type="button"
                 autoFocus
@@ -608,7 +483,7 @@ export function SelectedWorkSection() {
               </button>
             </div>
 
-            <div className="relative w-full aspect-[3/4] rounded-[18px] overflow-hidden bg-[#0d1017] border border-white/10">
+            <div className="relative w-full aspect-[3/4] max-h-[calc(90dvh-7rem)] rounded-[18px] overflow-hidden bg-[#111112]">
               <Image
                 src={inspectedPoster.image}
                 alt={inspectedPoster.title}
@@ -618,101 +493,10 @@ export function SelectedWorkSection() {
               />
             </div>
 
-            <div className="flex items-center justify-between text-xs pt-1">
-              <span className="font-brier italic text-base text-[#0055FF]">
-                Canva Visual Composition
-              </span>
-              <span className="font-display text-[11px] font-bold text-[#f4f4ed] uppercase tracking-wider">
-                Full 3:4 High-Resolution Poster
-              </span>
-            </div>
           </div>
         )}
       </dialog>
 
-      {/* ── WEB CONCEPT PREVIEW DIALOG (NATIVE TOP-LAYER) ────────────── */}
-      <dialog
-        ref={conceptDialogRef}
-        aria-labelledby="concept-modal-title"
-        {...({ closedby: "any" } as Record<string, string>)}
-        className="work-modal w-full max-w-2xl"
-      >
-        {selectedConcept && (
-          <div className="relative w-full bg-[#111112] border border-white/20 rounded-[28px] overflow-hidden shadow-2xl p-6 sm:p-8 flex flex-col gap-6">
-            <div className="flex items-center justify-between pb-4 border-b border-white/10">
-              <div>
-                <span className="font-display text-[11px] font-bold tracking-[0.2em] text-[#38bdf8] uppercase block">
-                  Concept Architecture &middot; Project {selectedConcept.num}
-                </span>
-                <h1
-                  id="concept-modal-title"
-                  className="font-display text-2xl font-black uppercase text-[#f4f4ed] mt-1"
-                >
-                  {selectedConcept.title}
-                </h1>
-              </div>
-              <button
-                type="button"
-                autoFocus
-                onClick={() => {
-                  if (conceptDialogRef.current) {
-                    void closeTopLayer(conceptDialogRef.current);
-                  }
-                }}
-                className="w-10 h-10 rounded-full bg-white/10 hover:bg-[#0055FF] text-[#f4f4ed] hover:text-white flex items-center justify-center font-display font-bold transition-colors cursor-pointer shrink-0"
-                aria-label="Close concept details"
-              >
-                ✕
-              </button>
-            </div>
-
-            <div className="relative w-full aspect-[16/10] rounded-[18px] overflow-hidden bg-[#0d1017] border border-white/10">
-              <Image
-                src={selectedConcept.previewImage}
-                alt={selectedConcept.title}
-                fill
-                sizes="(max-width: 768px) 95vw, 650px"
-                className="object-cover"
-              />
-            </div>
-
-            {selectedConcept.conceptDetails && (
-              <div className="space-y-4">
-                <p className="font-sans text-sm text-[#f4f4ed] leading-relaxed">
-                  {selectedConcept.conceptDetails.summary}
-                </p>
-
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 pt-2 border-t border-white/10">
-                  <div>
-                    <span className="font-display text-[10px] font-bold uppercase tracking-wider text-[#38bdf8] block">
-                      Role
-                    </span>
-                    <span className="font-display text-xs font-bold text-[#f4f4ed]">
-                      {selectedConcept.conceptDetails.role}
-                    </span>
-                  </div>
-                  <div>
-                    <span className="font-display text-[10px] font-bold uppercase tracking-wider text-[#38bdf8] block">
-                      Timeline
-                    </span>
-                    <span className="font-display text-xs font-bold text-[#f4f4ed]">
-                      {selectedConcept.conceptDetails.timeline}
-                    </span>
-                  </div>
-                  <div className="col-span-2 sm:col-span-1">
-                    <span className="font-display text-[10px] font-bold uppercase tracking-wider text-[#38bdf8] block">
-                      Deliverables
-                    </span>
-                    <span className="font-display text-xs font-bold text-[#f4f4ed]">
-                      {selectedConcept.conceptDetails.deliverables.join(" · ")}
-                    </span>
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
-        )}
-      </dialog>
     </section>
   );
 }

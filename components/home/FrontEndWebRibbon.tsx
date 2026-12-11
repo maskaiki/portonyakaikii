@@ -8,20 +8,11 @@ export interface WebProjectItem {
   title: string;
   description: string;
   previewImage: string;
-  liveUrl?: string;
-  isConcept?: boolean;
-  conceptDetails?: {
-    role: string;
-    timeline: string;
-    deliverables: string[];
-    summary: string;
-  };
-  tags: string[];
+  liveUrl: string;
 }
 
 interface FrontEndWebRibbonProps {
   projects: WebProjectItem[];
-  onOpenConcept?: (project: WebProjectItem) => void;
 }
 
 const VERT_SRC = `
@@ -44,9 +35,7 @@ uniform float uN;
 uniform float uOffset;
 uniform float uCardW;
 uniform float uCardH;
-uniform float uLabH;
 uniform float uTexH;
-uniform float uTexLH;
 uniform float uRad;
 uniform float uA0;
 uniform float uC0;
@@ -105,7 +94,6 @@ vec4 strip(vec2 p) {
   float ri = floor((slot + 0.5) / uGrid.x);
   float ci = slot - uGrid.x * ri;
 
-  float cellH = uTexH + uTexLH;
   vec4 col = vec4(0.0);
 
   float inside = clamp(0.5 - sdBox(c, vec2(w, h) * 0.5, min(uRad, h * 0.5)), 0.0, 1.0);
@@ -113,7 +101,7 @@ vec4 strip(vec2 p) {
     vec2 iuv = vec2(c.x / w + 0.5, c.y / h + 0.5);
     vec2 auv = vec2(
       (ci + clamp(iuv.x, 0.003, 0.997)) / uGrid.x,
-      (ri + (uTexLH + clamp(iuv.y * uTexH, 2.0, uTexH - 2.0)) / cellH) / uGrid.y
+      (ri + clamp(iuv.y * uTexH, 2.0, uTexH - 2.0) / uTexH) / uGrid.y
     );
     vec3 img = texture2D(uAtlas, auv).rgb;
     if (hT > 0.001) {
@@ -122,16 +110,6 @@ vec4 strip(vec2 p) {
     col = vec4(img * inside, inside);
   }
 
-  float ly = c.y + h * 0.5 + uLabH;
-  if (ly >= 0.0 && ly < uLabH && abs(c.x) < w * 0.5) {
-    vec2 luv = vec2(c.x / w + 0.5, ly / uLabH);
-    vec2 auv2 = vec2(
-      (ci + clamp(luv.x, 0.003, 0.997)) / uGrid.x,
-      (ri + clamp(luv.y * uTexLH, 2.0, uTexLH - 2.0) / cellH) / uGrid.y
-    );
-    vec4 lab = texture2D(uAtlas, auv2);
-    col = mix(col, vec4(lab.rgb, 1.0), lab.a);
-  }
   return col;
 }
 
@@ -202,9 +180,7 @@ const UNIFORM_NAMES = [
   "uOffset",
   "uCardW",
   "uCardH",
-  "uLabH",
   "uTexH",
-  "uTexLH",
   "uRad",
   "uA0",
   "uC0",
@@ -225,62 +201,10 @@ const UNIFORM_NAMES = [
 
 type UniformKey = (typeof UNIFORM_NAMES)[number];
 
-const CARD_PALETTES = [
-  { stops: ["#0b1224", "#10244d", "#0055FF"], orb: "#38bdf8" },
-  { stops: ["#0e111a", "#172554", "#1d4ed8"], orb: "#60a5fa" },
-  { stops: ["#090d18", "#111b36", "#0284c7"], orb: "#38bdf8" },
-] as const;
-
-function wrapLines(
-  ctx: CanvasRenderingContext2D,
-  text: string,
-  maxWidth: number,
-  maxLines: number
-): string[] {
-  const words = text.split(/\s+/);
-  const lines: string[] = [];
-  let cur = "";
-
-  for (let wi = 0; wi < words.length; wi++) {
-    const test = cur ? `${cur} ${words[wi]}` : words[wi];
-    if (ctx.measureText(test).width <= maxWidth) {
-      cur = test;
-    } else {
-      if (cur) lines.push(cur);
-      cur = words[wi];
-      if (lines.length === maxLines - 1) {
-        const rem = words.slice(wi + 1).join(" ");
-        let lastLine = cur + (rem ? ` ${rem}` : "");
-        if (ctx.measureText(lastLine).width > maxWidth) {
-          while (
-            lastLine.length > 4 &&
-            ctx.measureText(`${lastLine}…`).width > maxWidth
-          ) {
-            lastLine = lastLine.slice(0, -1);
-          }
-          lastLine += "…";
-        }
-        lines.push(lastLine);
-        return lines;
-      }
-    }
-  }
-  if (cur && lines.length < maxLines) lines.push(cur);
-  return lines;
-}
-
-export function FrontEndWebRibbon({
-  projects,
-  onOpenConcept,
-}: FrontEndWebRibbonProps) {
+export function FrontEndWebRibbon({ projects }: FrontEndWebRibbonProps) {
   const stageRef = useRef<HTMLDivElement>(null);
   const scrubRailRef = useRef<HTMLDivElement>(null);
   const scrubThumbRef = useRef<HTMLDivElement>(null);
-  const onOpenConceptRef = useRef(onOpenConcept);
-  useEffect(() => {
-    onOpenConceptRef.current = onOpenConcept;
-  }, [onOpenConcept]);
-
   const [activeIndex, setActiveIndex] = useState(0);
   const [autoDrift, setAutoDrift] = useState(true);
   const autoDriftRef = useRef(true);
@@ -314,16 +238,15 @@ export function FrontEndWebRibbon({
     stage.prepend(canvas);
 
     const N = projects.length;
-    // Exact 16:9 per tile: 960 x 540 (+ 68px top label strip), 2x2 grid = 1920 x 1216 safe GPU texture
-    const CW = 960;
-    const CH = 540;
-    const LH = 68;
+    // Exact 16:9 per tile: 1280 x 720, 2x2 grid = 2560 x 1440 safe GPU texture
+    const CW = 1280;
+    const CH = 720;
     const GX = 2;
     const GY = 2;
 
     const atlasCv = document.createElement("canvas");
     atlasCv.width = CW * GX;
-    atlasCv.height = (CH + LH) * GY;
+    atlasCv.height = CH * GY;
     const actx = atlasCv.getContext("2d");
     const loadedImages: (HTMLImageElement | null)[] = new Array(N).fill(null);
 
@@ -333,7 +256,6 @@ export function FrontEndWebRibbon({
     let cardW = 580;
     let cardH = Math.round((580 * 9) / 16);
     let GAP = 32;
-    let LABH = 38;
     let A0 = 0;
     let C0 = 0;
     let LO = 0;
@@ -352,20 +274,17 @@ export function FrontEndWebRibbon({
       if (W < 640) {
         cardW = Math.min(350, Math.max(260, W * 0.84));
         GAP = 20;
-        LABH = 30;
       } else if (W < 1024) {
         cardW = Math.min(540, Math.max(400, W * 0.58));
         GAP = 28;
-        LABH = 34;
       } else {
         cardW = Math.min(680, Math.max(520, W * 0.48));
         GAP = 36;
-        LABH = 38;
       }
 
       cardH = Math.round((cardW * 9) / 16);
       A0 = W * 0.5;
-      C0 = H * 0.53;
+      C0 = H * 0.48;
       LO = 0;
       HI = W;
       FADE = [-10, 0, H, H + 10];
@@ -458,110 +377,31 @@ export function FrontEndWebRibbon({
     };
 
     const drawAtlasTile = (i: number, img: HTMLImageElement | null) => {
-      const w = projects[i];
-      if (!w || !actx) return;
-      const col = i % GX;
-      const row = Math.floor(i / GX);
-      const tx = col * CW;
-      const ty = row * (CH + LH);
+      if (!projects[i] || !actx) return;
+      const tx = (i % GX) * CW;
+      const ty = Math.floor(i / GX) * CH;
 
-      // 1. Top label strip above the 16:9 frame
-      actx.clearRect(tx, ty, CW, LH);
-      actx.textBaseline = "alphabetic";
-      actx.font = "800 22px 'Mona Sans', 'Manrope', sans-serif";
-      actx.textAlign = "left";
-      actx.fillStyle = "#f4f4ed";
-      const leftLabel = `(${w.num}) ${w.title.toUpperCase()}`;
-      actx.fillText(leftLabel, tx + 10, ty + 46, CW - 280);
-
-      actx.textAlign = "right";
-      actx.fillStyle = "#38bdf8";
-      actx.font = "700 18px 'Mona Sans', 'Manrope', sans-serif";
-      const rightLabel = w.tags.slice(0, 2).join(" · ").toUpperCase();
-      actx.fillText(rightLabel, tx + CW - 10, ty + 46, 250);
-
-      // 2. Clipped 16:9 Card Body (960 x 540)
-      const by = ty + LH;
       actx.save();
       actx.beginPath();
-      actx.rect(tx, by, CW, CH);
+      actx.rect(tx, ty, CW, CH);
       actx.clip();
 
+      actx.fillStyle = "#131722";
+      actx.fillRect(tx, ty, CW, CH);
+
+      // The website preview stays clean: no titles, tags or scrims on top of it.
       if (img && img.naturalWidth > 0 && img.naturalHeight > 0) {
         const scale = Math.max(CW / img.naturalWidth, CH / img.naturalHeight);
         const dw = img.naturalWidth * scale;
         const dh = img.naturalHeight * scale;
-        const dx = tx + (CW - dw) * 0.5;
-        const dy = by + (CH - dh) * 0.5;
-        actx.drawImage(img, dx, dy, dw, dh);
-      } else {
-        const pal = CARD_PALETTES[i % CARD_PALETTES.length];
-        const bgGrad = actx.createLinearGradient(tx, by, tx + CW, by + CH);
-        bgGrad.addColorStop(0, pal.stops[0]);
-        bgGrad.addColorStop(0.55, pal.stops[1]);
-        bgGrad.addColorStop(1, pal.stops[2]);
-        actx.fillStyle = bgGrad;
-        actx.fillRect(tx, by, CW, CH);
-
-        const orb = actx.createRadialGradient(
-          tx + CW * 0.8,
-          by + CH * 0.25,
-          0,
-          tx + CW * 0.8,
-          by + CH * 0.25,
-          CW * 0.55
-        );
-        orb.addColorStop(0, pal.orb);
-        orb.addColorStop(1, "transparent");
-        actx.fillStyle = orb;
-        actx.fillRect(tx, by, CW, CH);
+        actx.imageSmoothingQuality = "high";
+        actx.drawImage(img, tx + (CW - dw) * 0.5, ty + (CH - dh) * 0.5, dw, dh);
       }
-
-      // Subtle top vignette + rich bottom readability scrim
-      const topScrim = actx.createLinearGradient(0, by, 0, by + CH * 0.26);
-      topScrim.addColorStop(0, "rgba(9, 13, 24, 0.58)");
-      topScrim.addColorStop(1, "rgba(9, 13, 24, 0.0)");
-      actx.fillStyle = topScrim;
-      actx.fillRect(tx, by, CW, CH * 0.26);
-
-      const botScrim = actx.createLinearGradient(
-        0,
-        by + CH * 0.36,
-        0,
-        by + CH
-      );
-      botScrim.addColorStop(0, "rgba(9, 13, 24, 0.0)");
-      botScrim.addColorStop(0.52, "rgba(9, 13, 24, 0.78)");
-      botScrim.addColorStop(1, "rgba(9, 13, 24, 0.96)");
-      actx.fillStyle = botScrim;
-      actx.fillRect(tx, by + CH * 0.36, CW, CH * 0.64);
-
-      // Top-right editorial index number
-      actx.textBaseline = "alphabetic";
-      actx.font = "900 54px 'Mona Sans', 'Manrope', sans-serif";
-      actx.fillStyle = "rgba(244, 244, 237, 0.88)";
-      actx.textAlign = "right";
-      actx.fillText(w.num, tx + CW - 36, by + 74);
-
-      // Bottom title & stack metadata
-      actx.textAlign = "left";
-      actx.fillStyle = "#f4f4ed";
-      actx.font = "900 36px 'Mona Sans', 'Manrope', sans-serif";
-      const titleLines = wrapLines(actx, w.title.toUpperCase(), CW - 80, 2);
-      const lineH = 42;
-      const baseTitleY = by + CH - 72 - (titleLines.length - 1) * lineH;
-      titleLines.forEach((ln, li) => {
-        actx.fillText(ln, tx + 38, baseTitleY + li * lineH);
-      });
-
-      actx.fillStyle = "#38bdf8";
-      actx.font = "700 20px 'Mona Sans', 'Manrope', sans-serif";
-      actx.fillText(w.tags.join(" · ").toUpperCase(), tx + 38, by + CH - 32);
 
       // Subtle crisp outer frame inside 16:9 card
       actx.strokeStyle = "rgba(244, 244, 237, 0.22)";
       actx.lineWidth = 3;
-      actx.strokeRect(tx + 1.5, by + 1.5, CW - 3, CH - 3);
+      actx.strokeRect(tx + 1.5, ty + 1.5, CW - 3, CH - 3);
 
       actx.restore();
     };
@@ -706,10 +546,8 @@ export function FrontEndWebRibbon({
           const clickedIdx = ((clickedSlot % N) + N) % N;
           if (clickedIdx === activeIdxLocal) {
             const proj = projects[clickedIdx];
-            if (proj?.liveUrl && proj.liveUrl !== "#") {
+            if (proj) {
               window.open(proj.liveUrl, "_blank", "noopener,noreferrer");
-            } else if (proj && onOpenConceptRef.current) {
-              onOpenConceptRef.current(proj);
             }
           } else {
             controlsRef.current.jumpToIndex(clickedIdx);
@@ -781,7 +619,7 @@ export function FrontEndWebRibbon({
       const total = st * N;
       const prog = (((pos % total) + total) % total) / total;
       if (scrubThumbRef.current) {
-        scrubThumbRef.current.style.transform = `translateX(${(prog * 200).toFixed(2)}%)`;
+        scrubThumbRef.current.style.transform = `translateX(${(prog * (N - 1) * 100).toFixed(2)}%)`;
       }
 
       if (W > 0 && H > 0) {
@@ -794,9 +632,7 @@ export function FrontEndWebRibbon({
         gl.uniform1f(U.uOffset, pos);
         gl.uniform1f(U.uCardW, cardW);
         gl.uniform1f(U.uCardH, cardH);
-        gl.uniform1f(U.uLabH, LABH);
         gl.uniform1f(U.uTexH, CH);
-        gl.uniform1f(U.uTexLH, LH);
         gl.uniform1f(U.uRad, 18);
         gl.uniform1f(U.uA0, A0);
         gl.uniform1f(U.uC0, C0);
@@ -860,11 +696,6 @@ export function FrontEndWebRibbon({
     resize();
     generateAtlas();
     loadPhotos();
-    if (document.fonts?.ready) {
-      document.fonts.ready.then(() => {
-        if (!disposed) generateAtlas();
-      });
-    }
 
     return () => {
       disposed = true;
@@ -895,17 +726,12 @@ export function FrontEndWebRibbon({
     <div className="space-y-5">
       {/* Header Controls Row */}
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h3 className="font-display text-2xl sm:text-3xl font-black uppercase tracking-tight text-[#f4f4ed]">
-            Front-End Web{" "}
-            <span className="font-brier italic font-normal text-[#0055FF] lowercase ml-1">
-              ({totalStr})
-            </span>
-          </h3>
-          <p className="font-sans text-sm text-[#f4f4ed] mt-1">
-            Interactive 16:9 curved WebGL showcase. Drag horizontally or click any build to inspect.
-          </p>
-        </div>
+        <h3 className="font-display text-2xl sm:text-3xl font-black uppercase tracking-tight text-[#f4f4ed]">
+          Front-End Web{" "}
+          <span className="font-brier italic font-normal text-[#0055FF] lowercase ml-1">
+            ({totalStr})
+          </span>
+        </h3>
 
         <div className="flex items-center gap-2.5">
           <button
@@ -943,12 +769,8 @@ export function FrontEndWebRibbon({
         aria-label="Front-End Web 16:9 Interactive 3D Ribbon"
         className="relative w-full h-[360px] sm:h-[490px] lg:h-[570px] rounded-[20px] overflow-hidden bg-[#0d1017] border border-white/15 shadow-[0_24px_60px_rgba(0,0,0,0.6)] cursor-grab active:cursor-grabbing select-none touch-pan-y"
       >
-        {/* Bottom HUD: Slot Counter + Scrub Rail + Active Title */}
-        <div className="absolute bottom-5 inset-x-5 sm:inset-x-7 flex items-center justify-between gap-4 pointer-events-none z-10">
-          <div className="px-3 py-1.5 bg-[#0d1017]/90 border border-white/20 font-display text-xs font-extrabold tracking-[0.14em] text-[#f4f4ed] tabular-nums shrink-0">
-            {activeProject.num} / {totalStr}
-          </div>
-
+        {/* Scrub rail */}
+        <div className="absolute bottom-5 inset-x-0 flex justify-center pointer-events-none z-10">
           <div
             ref={scrubRailRef}
             onClick={(e) => {
@@ -958,53 +780,36 @@ export function FrontEndWebRibbon({
               controlsRef.current.jumpToRatio(pct);
             }}
             title="Click to jump to project"
-            className="pointer-events-auto cursor-pointer w-32 sm:w-48 h-1.5 hover:h-2 bg-white/15 overflow-hidden relative transition-all shrink-0"
+            className="pointer-events-auto cursor-pointer w-40 sm:w-56 h-1.5 hover:h-2 bg-white/15 overflow-hidden relative transition-all"
           >
             <div
               ref={scrubThumbRef}
-              className="absolute left-0 top-0 h-full w-1/3 bg-[#0055FF]"
-              style={{ transform: "translateX(0%)" }}
+              className="absolute left-0 top-0 h-full bg-[#0055FF]"
+              style={{ width: `${100 / projects.length}%`, transform: "translateX(0%)" }}
             />
-          </div>
-
-          <div className="hidden sm:block px-3.5 py-1.5 bg-[#0d1017]/90 border border-white/20 font-display text-xs font-extrabold uppercase tracking-wider text-[#f4f4ed] truncate max-w-[320px]">
-            ({activeProject.num}) {activeProject.title}
           </div>
         </div>
       </div>
 
       {/* Synced Active Project Detail Bar */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 p-6 sm:p-7 rounded-[18px] bg-[#131722]/90 border border-white/15">
-        <div className="space-y-2 max-w-2xl">
-          <div className="flex flex-wrap items-center gap-3">
-            <span className="font-brier italic text-lg text-[#0055FF]">
-              {activeProject.num}
-            </span>
-            <h4 className="font-display text-xl sm:text-2xl font-black uppercase tracking-tight text-[#f4f4ed]">
-              {activeProject.title}
-            </h4>
-          </div>
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+        <div className="space-y-1.5 max-w-2xl">
+          <h4 className="font-display text-xl sm:text-2xl font-black uppercase tracking-tight text-[#f4f4ed]">
+            {activeProject.title}
+          </h4>
           <p className="font-sans text-sm text-[#f4f4ed] leading-relaxed">
             {activeProject.description}
           </p>
-          <div className="flex flex-wrap items-center gap-3 pt-1">
-            {activeProject.tags.map((tag) => (
-              <span
-                key={tag}
-                className="font-display text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#38bdf8]"
-              >
-                {tag}
-              </span>
-            ))}
-          </div>
         </div>
 
-        <div className="flex items-center gap-3 shrink-0">
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
           {projects.map((p, idx) => (
             <button
               key={p.id}
               type="button"
               onClick={() => controlsRef.current.jumpToIndex(idx)}
+              aria-label={`Show ${p.title}`}
+              aria-pressed={idx === activeIndex}
               className={`w-10 h-10 font-display text-xs font-extrabold transition-colors cursor-pointer border ${
                 idx === activeIndex
                   ? "bg-[#f4f4ed] text-[#111112] border-[#f4f4ed]"
@@ -1015,26 +820,15 @@ export function FrontEndWebRibbon({
             </button>
           ))}
 
-          {activeProject.liveUrl && activeProject.liveUrl !== "#" ? (
-            <a
-              href={activeProject.liveUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 px-5 h-10 bg-[#0055FF] hover:bg-[#f4f4ed] !text-white hover:!text-[#111112] font-display text-xs font-black uppercase tracking-wider transition-colors"
-            >
-              <span>Visit Web</span>
-              <span aria-hidden="true">↗</span>
-            </a>
-          ) : (
-            <button
-              type="button"
-              onClick={() => onOpenConcept?.(activeProject)}
-              className="inline-flex items-center gap-2 px-5 h-10 bg-[#0055FF] hover:bg-[#f4f4ed] text-white hover:text-[#111112] font-display text-xs font-black uppercase tracking-wider transition-colors cursor-pointer"
-            >
-              <span>Case Study</span>
-              <span aria-hidden="true">↗</span>
-            </button>
-          )}
+          <a
+            href={activeProject.liveUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-2 px-5 h-10 bg-[#0055FF] hover:bg-[#f4f4ed] !text-white hover:!text-[#111112] font-display text-xs font-black uppercase tracking-wider transition-colors"
+          >
+            <span>Visit Web</span>
+            <span aria-hidden="true">↗</span>
+          </a>
         </div>
       </div>
     </div>
