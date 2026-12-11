@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import Image from "next/image";
+import { CANDID_IMAGE, IMAGE_QUALITY, IMAGE_SIZES } from "@/lib/assetPreloader";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 
@@ -252,11 +253,11 @@ export function AboutSection() {
           <div className="lg:col-span-5">
             <TiltedCard className="relative aspect-[4/4.6] w-full overflow-hidden border-2 border-[#111112] bg-[#111112] shadow-[14px_14px_0px_#111112] group">
               <Image
-                src="/assets/about/kaiki-candid.webp"
+                src={CANDID_IMAGE}
                 alt="Kaiki, Mohammad Rifky Wicaksana"
                 fill
-                quality={80}
-                sizes="(max-width: 768px) 92vw, (max-width: 1280px) 38vw, 460px"
+                quality={IMAGE_QUALITY}
+                sizes={IMAGE_SIZES.candid}
                 className="object-cover grayscale group-hover:grayscale-0 transition-all duration-700 group-hover:scale-105"
               />
               <div

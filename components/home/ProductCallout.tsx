@@ -47,7 +47,7 @@ export function ProductCallout({ className = "" }: ProductCalloutProps) {
     let fallbackTimer = 0;
     if (preloaderActive) {
       window.addEventListener("kaiki:atmo-done", startCycle, { once: true });
-      fallbackTimer = window.setTimeout(startCycle, 4800);
+      fallbackTimer = window.setTimeout(startCycle, 9500);
     } else {
       startCycle();
     }

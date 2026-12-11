@@ -2,6 +2,7 @@
 
 import React, { useState, useRef } from "react";
 import Image from "next/image";
+import { IMAGE_QUALITY, IMAGE_SIZES, VIDEO_POSTER_IMAGE } from "@/lib/assetPreloader";
 import { PptSnakeShowcase } from "./PptSnakeShowcase";
 
 export function PptAndVideoShowcase() {
@@ -68,11 +69,11 @@ export function PptAndVideoShowcase() {
                 {/* Responsive Next.js Image Poster */}
                 {!isPlaying && (
                   <Image
-                    src="/assets/projects/featured-video-poster.webp"
+                    src={VIDEO_POSTER_IMAGE}
                     alt="Kaiki Video Editing Portfolio Reel"
                     fill
-                    sizes="(max-width: 640px) 90vw, (max-width: 1024px) 60vw, 800px"
-                    quality={85}
+                    sizes={IMAGE_SIZES.videoPoster}
+                    quality={IMAGE_QUALITY}
                     className="object-cover transition-transform duration-700 group-hover:scale-105"
                   />
                 )}

@@ -2,6 +2,7 @@
 
 import React, { useState, useRef, useEffect, useCallback } from "react";
 import Image from "next/image";
+import { IMAGE_QUALITY, IMAGE_SIZES, WEB_PREVIEW_IMAGES } from "@/lib/assetPreloader";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { FrontEndWebRibbon, type WebProjectItem } from "./FrontEndWebRibbon";
@@ -14,7 +15,7 @@ const WEB_PROJECTS: WebProjectItem[] = [
     title: "AGRA Center",
     description:
       "Platform belajar mandiri dan asesmen adaptif TKA jenjang SMP berbasis mastery learning.",
-    previewImage: "/assets/projects/web-agra.webp",
+    previewImage: WEB_PREVIEW_IMAGES.agra,
     liveUrl: "https://agra.center",
   },
   {
@@ -23,7 +24,7 @@ const WEB_PROJECTS: WebProjectItem[] = [
     title: "UTBEX Indonesia",
     description:
       "Website social enterprise dan pusat pengembangan ekonomi kreatif desa di Malang Selatan.",
-    previewImage: "/assets/projects/web-utbex.webp",
+    previewImage: WEB_PREVIEW_IMAGES.utbex,
     liveUrl: "https://utbex.id",
   },
   {
@@ -32,7 +33,7 @@ const WEB_PROJECTS: WebProjectItem[] = [
     title: "Ukaisya",
     description:
       "Website katalog produk dan pemesanan produsen gula merah tebu murni asal Kediri untuk pasar retail & HORECA.",
-    previewImage: "/assets/projects/web-ukaisya.webp",
+    previewImage: WEB_PREVIEW_IMAGES.ukaisya,
     liveUrl: "https://ukaisya.id",
   },
   {
@@ -41,7 +42,7 @@ const WEB_PROJECTS: WebProjectItem[] = [
     title: "UKM ASC UM",
     description:
       "Portal profil, program pembinaan, dan agenda resmi UKM Al-Qur'an Study Club Universitas Negeri Malang.",
-    previewImage: "/assets/projects/web-asc.webp",
+    previewImage: WEB_PREVIEW_IMAGES.asc,
     liveUrl: "https://ormawa.um.ac.id/asc-ukm/",
   },
 ];
@@ -420,7 +421,8 @@ export function SelectedWorkSection() {
                         src={item.image}
                         alt={item.title}
                         fill
-                        sizes="(max-width: 768px) 260px, 300px"
+                        sizes={IMAGE_SIZES.poster}
+                        quality={IMAGE_QUALITY}
                         className="object-cover pointer-events-none block group-hover:scale-105 transition-transform duration-500"
                       />
                     </div>
@@ -489,6 +491,7 @@ export function SelectedWorkSection() {
                 alt={inspectedPoster.title}
                 fill
                 sizes="(max-width: 640px) 95vw, 500px"
+                quality={IMAGE_QUALITY}
                 className="object-contain"
               />
             </div>

@@ -88,20 +88,13 @@ export function Navigation() {
       }
     );
 
-    const observeSections = () => {
-      observer.disconnect();
-      sections.forEach((id) => {
-        const el = document.getElementById(id);
-        if (el) observer.observe(el);
-      });
-    };
-
-    observeSections();
-    window.addEventListener("kaiki:sections-mounted", observeSections);
+    sections.forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) observer.observe(el);
+    });
 
     return () => {
       window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("kaiki:sections-mounted", observeSections);
       observer.disconnect();
     };
   }, []);

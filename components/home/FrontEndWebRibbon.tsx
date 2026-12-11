@@ -1,5 +1,6 @@
 "use client";
 
+import { getDecodedImage } from "@/lib/assetPreloader";
 import React, { useEffect, useRef, useState, useCallback } from "react";
 
 export interface WebProjectItem {
@@ -413,16 +414,24 @@ export function FrontEndWebRibbon({ projects }: FrontEndWebRibbonProps) {
       uploadAtlas();
     };
 
+    const showPhoto = (i: number, img: HTMLImageElement) => {
+      if (disposed) return;
+      loadedImages[i] = img;
+      drawAtlasTile(i, img);
+      queueUploadAtlas();
+    };
+
     const loadPhotos = () => {
       projects.forEach((item, i) => {
         if (!item.previewImage) return;
+        const cached = getDecodedImage(item.previewImage);
+        if (cached) {
+          showPhoto(i, cached);
+          return;
+        }
+        // Same URL the preloader is fetching, so the browser shares one request.
         const img = new window.Image();
-        img.onload = () => {
-          if (disposed) return;
-          loadedImages[i] = img;
-          drawAtlasTile(i, img);
-          queueUploadAtlas();
-        };
+        img.onload = () => showPhoto(i, img);
         img.src = item.previewImage;
       });
     };

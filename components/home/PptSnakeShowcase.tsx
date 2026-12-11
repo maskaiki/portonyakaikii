@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import Image from "next/image";
+import { IMAGE_QUALITY, IMAGE_SIZES } from "@/lib/assetPreloader";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 
@@ -188,7 +189,8 @@ export function PptSnakeShowcase() {
                 src={item.image}
                 alt={item.title}
                 fill
-                sizes="(max-width: 768px) 340px, 700px"
+                sizes={IMAGE_SIZES.slide}
+                quality={IMAGE_QUALITY}
                 className="w-full h-full object-cover rounded-[20px] block"
               />
             </div>
@@ -232,6 +234,7 @@ export function PptSnakeShowcase() {
                 alt={inspectedDeck.title}
                 fill
                 sizes="(max-width: 1024px) 95vw, 1200px"
+                quality={IMAGE_QUALITY}
                 className="object-contain"
               />
             </div>

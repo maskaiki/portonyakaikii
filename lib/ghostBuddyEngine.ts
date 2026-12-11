@@ -870,7 +870,7 @@ export function startGhostBuddy(canvas: HTMLCanvasElement): () => void {
   if (preloaderActive) {
     window.addEventListener("kaiki:atmo-handoff", startLoop, { once: true });
     window.addEventListener("kaiki:atmo-done", startLoop, { once: true });
-    fallbackTimer = window.setTimeout(startLoop, 4800);
+    fallbackTimer = window.setTimeout(startLoop, 9500);
   } else {
     startLoop();
   }

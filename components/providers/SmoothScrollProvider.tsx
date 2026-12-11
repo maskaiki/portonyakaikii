@@ -27,24 +27,7 @@ function LenisGsapSync() {
     gsap.ticker.add(update);
     gsap.ticker.lagSmoothing(0);
 
-    // 3. Debounced ScrollTrigger refresh saat section below-the-fold baru masuk viewport
-    let rafId = 0;
-    let debounceTimer = 0;
-    const onSectionsMounted = () => {
-      window.clearTimeout(debounceTimer);
-      debounceTimer = window.setTimeout(() => {
-        cancelAnimationFrame(rafId);
-        rafId = requestAnimationFrame(() => {
-          ScrollTrigger.refresh();
-        });
-      }, 120);
-    };
-    window.addEventListener("kaiki:sections-mounted", onSectionsMounted);
-
     return () => {
-      window.clearTimeout(debounceTimer);
-      cancelAnimationFrame(rafId);
-      window.removeEventListener("kaiki:sections-mounted", onSectionsMounted);
       lenis.off("scroll", onScroll);
       gsap.ticker.remove(update);
     };

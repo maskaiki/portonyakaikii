@@ -2,14 +2,11 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import Image from "next/image";
+import { DOME_IMAGES, IMAGE_QUALITY, IMAGE_SIZES } from "@/lib/assetPreloader";
 import gsap from "gsap";
 import { startMegaMendungStage } from "@/lib/megaMendungEngine";
 
-const VISUAL_COLLECTION = Array.from({ length: 16 }, (_, i) => ({
-  id: i + 1,
-  num: String(i + 1).padStart(2, "0"),
-  image: `/assets/visuals/visual-${i + 1}.webp`,
-}));
+const VISUAL_COLLECTION = DOME_IMAGES.map((image, i) => ({ id: i + 1, image }));
 
 const DOME_ROWS = [
   VISUAL_COLLECTION.slice(0, 4),
@@ -246,7 +243,8 @@ export function VisualFlyAndDomeShowcase() {
                         src={item.image}
                         alt=""
                         fill
-                        sizes="(max-width: 768px) 220px, 330px"
+                        sizes={IMAGE_SIZES.dome}
+                        quality={IMAGE_QUALITY}
                         className="w-full h-full object-cover block group-hover:scale-105 transition-transform duration-500"
                       />
                     </div>

@@ -10,6 +10,8 @@
 
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useLenis } from "lenis/react";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { preloadSiteAssets } from "@/lib/assetPreloader";
 
 /* ══════════════════════════════════════════════════════════════════
    Always-on refresh gate (no sessionStorage skip)
@@ -57,7 +59,6 @@ const HERO_BACKGROUND_IMAGE =
   "url('/assets/shared/67dbeba158707fa1cd5e5e45_blobs_footer_1.svg')";
 const HERO_LIGHTING =
   "radial-gradient(ellipse 48% 52% at 50% 62%, rgba(0, 85, 255, 0.08) 0%, rgba(56, 189, 248, 0.04) 45%, transparent 74%), radial-gradient(circle at 80% 16%, rgba(255, 255, 255, 0.92) 0%, transparent 52%)";
-const HERO_PORTRAIT_SRC = "/assets/hero/kaiki-portrait-young.webp";
 
 /* ══════════════════════════════════════════════════════════════════
    Rain primitives, copied 1:1 from components/home/RainSimulationCanvas.tsx
@@ -370,15 +371,12 @@ const TL = {
   drainCap: 3.15,
 } as const;
 
-/** Longest we wait at the condensation hold for fonts + hero image. */
-const MAX_HOLD = 2.0;
-
 /**
  * Wall-clock failsafe. The timeline clock is frame-capped, so a very slow GPU
  * would stretch the intro (and the scroll lock) far beyond ~2.7s. Past this
  * point the cloud is dropped and the exit runs in real time.
  */
-const MAX_WALL_MS = 4500;
+const MAX_WALL_MS = 8500;
 
 const WORDMARK = "heyitskaiki.my.id";
 const ACCENT_INDEX = 11; // the first "." becomes the electric accent dot
@@ -938,25 +936,18 @@ function PreloaderStage({ rootRef, active, reduced, onRelease, onDone }: StagePr
       onDoneRef.current();
     };
 
-    const assetsReady = Promise.all([
-      document.fonts ? document.fonts.ready : Promise.resolve(),
-      (() => {
-        const heroImg = document.querySelector<HTMLImageElement>("#hero img");
-        if (heroImg) return heroImg.decode().catch(() => undefined);
-        return new Promise<void>((resolve) => {
-          const img = new Image();
-          img.onload = img.onerror = () => resolve();
-          img.src = HERO_PORTRAIT_SRC;
-        });
-      })(),
-    ]);
+    // Real progress of every font and image on the page (self-capped, never hangs).
+    let assetRatio = 0;
+    const assetsReady = preloadSiteAssets((ratio) => {
+      assetRatio = ratio;
+      if (reduced && pctRef.current) pctRef.current.textContent = `${Math.round(ratio * 100)}%`;
+    });
 
     /* ── Reduced motion: static wordmark, quick fade, no heavy layers ── */
     if (reduced) {
       letterRefs.current.forEach((el) => {
         if (el) el.style.transform = "none";
       });
-      if (pctRef.current) pctRef.current.textContent = "100%";
       let fadeTimer = 0;
       let doneTimer = 0;
       const startFade = () => {
@@ -966,14 +957,13 @@ function PreloaderStage({ rootRef, active, reduced, onRelease, onDone }: StagePr
         finishRelease();
         doneTimer = window.setTimeout(finishDone, 340);
       };
-      const capTimer = window.setTimeout(startFade, 900);
       assetsReady.then(() => {
-        window.clearTimeout(capTimer);
+        if (disposed) return;
+        ScrollTrigger.refresh();
         fadeTimer = window.setTimeout(startFade, 120);
       });
       return () => {
         disposed = true;
-        window.clearTimeout(capTimer);
         window.clearTimeout(fadeTimer);
         window.clearTimeout(doneTimer);
       };
@@ -1070,6 +1060,8 @@ function PreloaderStage({ rootRef, active, reduced, onRelease, onDone }: StagePr
       if (disposed) return;
       ready = true;
       measureText();
+      // Fonts and layout are final now. Measure while scroll is still locked.
+      ScrollTrigger.refresh();
     });
 
     const onResize = () => {
@@ -1223,7 +1215,6 @@ function PreloaderStage({ rootRef, active, reduced, onRelease, onDone }: StagePr
     let raf = 0;
     let last = performance.now();
     let clock = 0;
-    let heldFor = 0;
     let handoffSent = false;
     let frameCount = 0;
     let perfSum = 0;
@@ -1261,19 +1252,19 @@ function PreloaderStage({ rootRef, active, reduced, onRelease, onDone }: StagePr
         }
       }
 
-      // Asset gate: hold at the condensation peak until fonts + hero image are in.
-      const canAdvance = ready || skipped || heldFor >= MAX_HOLD;
+      // Asset gate: the cloud does not part until every asset is decoded.
+      const canAdvance = ready || skipped;
       const speed = skipped ? 1.6 : 1;
       if (canAdvance || t + dt < TL.hold) {
         t += dt * speed;
       } else {
         t = TL.hold;
-        heldFor += dt;
       }
 
-      // Progress readout
-      let target = clamp01(t / TL.bgFadeStart);
-      if (!canAdvance) target = Math.min(target, 0.86 + 0.08 * clamp01(heldFor / MAX_HOLD));
+      // Progress readout: real downloads, paced by the cloud condensing.
+      const loading = Math.min(assetRatio, clamp01(t / TL.hold));
+      const parting = clamp01((t - TL.hold) / (TL.bgFadeStart - TL.hold));
+      const target = 0.9 * loading + 0.1 * parting;
       shownProgress += (target - shownProgress) * (1 - Math.exp(-dt * 12));
       if (t >= TL.bgFadeStart) shownProgress = 1;
       const pct = Math.round(shownProgress * 100);
@@ -1513,6 +1504,10 @@ export function AtmosphericPreloader() {
     } else if (lenisStoppedRef.current) {
       lenis.start();
       lenisStoppedRef.current = false;
+      // A deep link such as /#work lands on its section once the intro lets go.
+      const { hash } = window.location;
+      const target = hash.length > 1 ? document.getElementById(hash.slice(1)) : null;
+      if (target) lenis.scrollTo(target, { immediate: true, force: true });
     }
   }, [lenis, locked]);
 
