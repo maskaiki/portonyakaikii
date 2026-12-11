@@ -1,9 +1,12 @@
 "use client";
 
-import React, { useState, useRef } from "react";
-import gsap from "gsap";
-import WebThreads from "@/components/shared/WebThreads";
+import React, { useState, useRef, useEffect } from "react";
+import dynamic from "next/dynamic";
 import CloverMark from "@/components/shared/CloverMark";
+
+const WebThreads = dynamic(() => import("@/components/shared/WebThreads"), {
+  ssr: false,
+});
 
 const CORE_PILLARS = [
   "ANTIGRAVITY",
@@ -24,10 +27,30 @@ const NAV_LINKS = [
 
 export function Footer() {
   const [copied, setCopied] = useState(false);
+  const [showThreads, setShowThreads] = useState(false);
   const email = "mwrifky@gmail.com";
 
+  const footerRef = useRef<HTMLElement>(null);
   const cloverRef = useRef<HTMLDivElement>(null);
   const bgTitleRef = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    const el = footerRef.current;
+    if (!el || showThreads) return;
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setShowThreads(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "400px 0px" }
+    );
+    observer.observe(el);
+
+    return () => observer.disconnect();
+  }, [showThreads]);
 
   const handleCopyEmail = () => {
     navigator.clipboard.writeText(email);
@@ -45,26 +68,17 @@ export function Footer() {
     const ny = (e.clientY - rect.top) / rect.height - 0.5;
 
     if (cloverRef.current) {
-      gsap.to(cloverRef.current, {
-        x: -nx * 20,
-        y: -ny * 16,
-        rotateZ: nx * 12,
-        duration: 0.65,
-        ease: "power2.out",
-      });
+      cloverRef.current.style.transform = `translate3d(${(-nx * 20).toFixed(2)}px, ${(-ny * 16).toFixed(2)}px, 0) rotateZ(${(nx * 12).toFixed(2)}deg)`;
     }
 
     if (bgTitleRef.current) {
-      gsap.to(bgTitleRef.current, {
-        x: -nx * 28,
-        duration: 0.6,
-        ease: "power2.out",
-      });
+      bgTitleRef.current.style.transform = `translate3d(${(-nx * 28).toFixed(2)}px, 0, 0)`;
     }
   };
 
   return (
     <footer
+      ref={footerRef}
       id="contact"
       onMouseMove={handleMouseMove}
       className="deferred-section-footer relative w-full bg-[#f4f4ed] pt-10 pb-8 overflow-hidden scroll-mt-10"
@@ -85,33 +99,35 @@ export function Footer() {
 
           {/* Interactive WebGL2 WebThreads Layer across the Footer Horizon */}
           <div className="absolute inset-x-0 bottom-0 h-[520px] sm:h-[580px] z-[2]">
-            <WebThreads
-              colors={["#0055FF", "#38bdf8", "#60a5fa", "#f4f4ed"]}
-              coreColor="#ffffff"
-              threadCount={10}
-              speed={0.22}
-              frequency={4.5}
-              spread={0.26}
-              taper={0.9}
-              position={0.52}
-              pinch={0.5}
-              nodes={2}
-              glow={0.026}
-              falloff={0.6}
-              thickness={1.2}
-              brightness={0.85}
-              opacity={0.92}
-              depth={0.65}
-              pulses={0.35}
-              mirror={true}
-              shimmer={true}
-              fade={0.14}
-              grain={0.04}
-              intro={true}
-              mouseInteraction={true}
-              mouseStrength={0.65}
-              pulseOnClick={true}
-            />
+            {showThreads && (
+              <WebThreads
+                colors={["#0055FF", "#38bdf8", "#60a5fa", "#f4f4ed"]}
+                coreColor="#ffffff"
+                threadCount={10}
+                speed={0.22}
+                frequency={4.5}
+                spread={0.26}
+                taper={0.9}
+                position={0.52}
+                pinch={0.5}
+                nodes={2}
+                glow={0.026}
+                falloff={0.6}
+                thickness={1.2}
+                brightness={0.85}
+                opacity={0.92}
+                depth={0.65}
+                pulses={0.35}
+                mirror={true}
+                shimmer={true}
+                fade={0.14}
+                grain={0.04}
+                intro={true}
+                mouseInteraction={true}
+                mouseStrength={0.65}
+                pulseOnClick={true}
+              />
+            )}
           </div>
 
           <div className="relative z-10 pt-16 pb-12 px-6 sm:px-12 lg:px-16 xl:px-24 flex flex-col items-center pointer-events-none">
@@ -128,7 +144,7 @@ export function Footer() {
             {/* Giant Parallax Headline */}
             <h2
               ref={bgTitleRef}
-              className="font-display text-4xl sm:text-6xl md:text-8xl font-black uppercase tracking-tight text-center text-[#f4f4ed] mb-4 will-change-transform"
+              className="font-display text-4xl sm:text-6xl md:text-8xl font-black uppercase tracking-tight text-center text-[#f4f4ed] mb-4 will-change-transform transition-transform duration-500 ease-out"
             >
               LET&rsquo;S BUILD YOUR{" "}
               <span className="font-brier italic font-normal text-[#0055FF]">
@@ -190,7 +206,7 @@ export function Footer() {
                 {/* Masked PlasmaWave CloverMark Emblem */}
                 <div
                   ref={cloverRef}
-                  className="relative flex items-center justify-center will-change-transform opacity-95 drop-shadow-[0_0_40px_rgba(0,85,255,0.45)] my-2"
+                  className="relative flex items-center justify-center will-change-transform transition-transform duration-500 ease-out opacity-95 drop-shadow-[0_0_40px_rgba(0,85,255,0.45)] my-2"
                 >
                   <CloverMark
                     size={240}

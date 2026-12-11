@@ -835,12 +835,13 @@ export function startGhostBuddy(canvas: HTMLCanvasElement): () => void {
   document.addEventListener("pointerleave", onLeave);
 
   let isVisible = true;
+  let isTabVisible = !document.hidden;
   let isLooping = false;
   let raf = 0;
   let last = performance.now();
 
   function loop(now: number) {
-    if (!isVisible) {
+    if (!isVisible || !isTabVisible) {
       raf = 0;
       return;
     }
@@ -856,27 +857,39 @@ export function startGhostBuddy(canvas: HTMLCanvasElement): () => void {
   const startLoop = () => {
     if (isLooping) return;
     isLooping = true;
-    removeActivationListeners();
-    if (isVisible && !raf) {
+    if (isVisible && isTabVisible && !raf) {
       last = performance.now();
       raf = requestAnimationFrame(loop);
     }
   };
 
-  const activationEvents = ["pointermove", "pointerdown", "touchstart", "scroll", "wheel", "keydown"] as const;
-  const removeActivationListeners = () => {
-    activationEvents.forEach((evt) => {
-      window.removeEventListener(evt, startLoop);
-    });
-  };
+  let fallbackTimer = 0;
+  const preloaderActive = Boolean(
+    document.querySelector('.atmo-preloader[data-atmo="play"]')
+  );
+  if (preloaderActive) {
+    window.addEventListener("kaiki:atmo-handoff", startLoop, { once: true });
+    window.addEventListener("kaiki:atmo-done", startLoop, { once: true });
+    fallbackTimer = window.setTimeout(startLoop, 4800);
+  } else {
+    startLoop();
+  }
 
-  activationEvents.forEach((evt) => {
-    window.addEventListener(evt, startLoop, { passive: true, once: true });
-  });
+  const onVisibilityChange = () => {
+    isTabVisible = !document.hidden;
+    if (isTabVisible && isVisible && isLooping && !raf) {
+      last = performance.now();
+      raf = requestAnimationFrame(loop);
+    } else if (!isTabVisible && raf) {
+      cancelAnimationFrame(raf);
+      raf = 0;
+    }
+  };
+  document.addEventListener("visibilitychange", onVisibilityChange);
 
   const io = new IntersectionObserver(([e]) => {
     isVisible = e.isIntersecting;
-    if (isVisible && isLooping && !raf) {
+    if (isVisible && isTabVisible && isLooping && !raf) {
       last = performance.now();
       raf = requestAnimationFrame(loop);
     } else if (!isVisible && raf) {
@@ -887,7 +900,10 @@ export function startGhostBuddy(canvas: HTMLCanvasElement): () => void {
   io.observe(canvas);
 
   return () => {
-    removeActivationListeners();
+    window.clearTimeout(fallbackTimer);
+    window.removeEventListener("kaiki:atmo-handoff", startLoop);
+    window.removeEventListener("kaiki:atmo-done", startLoop);
+    document.removeEventListener("visibilitychange", onVisibilityChange);
     if (raf) cancelAnimationFrame(raf);
     ro.disconnect();
     io.disconnect();

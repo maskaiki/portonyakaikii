@@ -5,8 +5,8 @@ import Image from "next/image";
 
 const PORTRAIT_IMAGES = [
   "/assets/hero/kaiki-portrait-young.webp",
-  "/assets/hero/kaiki-portrait-reach.webp?v=halfbody",
-  "/assets/hero/kaiki-portrait-watch.webp?v=halfbody",
+  "/assets/hero/kaiki-portrait-reach.webp",
+  "/assets/hero/kaiki-portrait-watch.webp",
 ] as const;
 
 interface InteractivePortraitProps {
@@ -69,11 +69,11 @@ export function InteractivePortrait({
               src={src}
               alt={`Mohammad Rifky Wicaksana (Kaiki), Pose ${index + 1}`}
               fill
-              priority={isFirst}
+              loading={isFirst ? "eager" : "lazy"}
               fetchPriority={isFirst ? "high" : "low"}
               decoding={isFirst ? "sync" : "async"}
-              unoptimized
-              sizes="100vw"
+              quality={80}
+              sizes="(max-width: 640px) 100vw, (max-width: 1280px) 760px, 880px"
               className="object-contain object-bottom scale-100 origin-bottom"
               style={
                 preloadOthers

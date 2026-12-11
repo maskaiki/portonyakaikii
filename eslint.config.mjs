@@ -14,5 +14,6 @@ export default defineConfig([
     "How-to-Clone-Website---Claude-Skills-main/**",
     "liquid-glass-js/**",
     "work/**",
+    "gobo_framer_media_*/**",
   ]),
 ]);

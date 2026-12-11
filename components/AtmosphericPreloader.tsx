@@ -8,42 +8,35 @@
  * modified, the hand-off simply wakes its loop the same way a first input does.
  */
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useLenis } from "lenis/react";
 
 /* ══════════════════════════════════════════════════════════════════
-   Session gate
+   Always-on refresh gate (no sessionStorage skip)
    ══════════════════════════════════════════════════════════════════ */
 const ATMO_ATTR = "data-atmo";
-const ATMO_STORAGE_KEY = "kaiki:intro";
-const FORCE_INTRO = /[?&]intro=1(?:&|$)/;
 
 /** Fired when the hand-off starts and once the preloader has fully unmounted. */
 export const ATMO_HANDOFF_EVENT = "kaiki:atmo-handoff";
 export const ATMO_DONE_EVENT = "kaiki:atmo-done";
 
 /**
- * Runs synchronously while the HTML is parsed (hard navigations), so a
- * returning visitor never sees the overlay and a first visit never sees the
- * page underneath. It writes to its parent: the overlay root.
+ * Runs synchronously while the HTML is parsed (hard navigations / every refresh),
+ * so the preloader owns frame 0 immediately without flashing the page underneath.
  */
-const BOOT_SCRIPT = `(function(){try{var el=document.currentScript&&document.currentScript.parentElement;if(!el)return;var f=${FORCE_INTRO}.test(location.search);if(!f&&sessionStorage.getItem("${ATMO_STORAGE_KEY}")==="seen"){el.setAttribute("${ATMO_ATTR}","skip");return}sessionStorage.setItem("${ATMO_STORAGE_KEY}","playing");el.setAttribute("${ATMO_ATTR}","play");if("scrollRestoration" in history)history.scrollRestoration="manual"}catch(e){}})()`;
+const BOOT_SCRIPT = `(function(){try{var el=document.currentScript&&document.currentScript.parentElement;if(!el)return;el.setAttribute("${ATMO_ATTR}","play");if("scrollRestoration" in history)history.scrollRestoration="manual"}catch(e){}})()`;
 
-/** Hidden by default (no JS, returning visitors); scroll locked only while playing. */
+/** Hidden only when JS is disabled; scroll locked while playing. */
 const GATE_CSS = `.atmo-preloader{display:none}.atmo-preloader[${ATMO_ATTR}="play"],.atmo-preloader[${ATMO_ATTR}="release"]{display:block}html:has(.atmo-preloader[${ATMO_ATTR}="play"]){overflow:hidden!important;scrollbar-gutter:stable;background:#f4f4ed!important}`;
 
-/** Same rule as BOOT_SCRIPT, for soft navigations where the script does not run. */
-function readIntroMode(root: HTMLElement | null): "play" | "skip" {
-  try {
-    const attr = root?.getAttribute(ATMO_ATTR);
-    if (attr === "play" || attr === "release") return "play";
-    if (attr === "skip") return "skip";
-    if (FORCE_INTRO.test(window.location.search)) return "play";
-    return window.sessionStorage.getItem(ATMO_STORAGE_KEY) === "seen" ? "skip" : "play";
-  } catch {
-    return "skip";
-  }
-}
+const subscribeReducedMotion = (cb: () => void) => {
+  const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+  mq.addEventListener("change", cb);
+  return () => mq.removeEventListener("change", cb);
+};
+const getReducedMotionSnapshot = () =>
+  window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const getReducedMotionServerSnapshot = () => false;
 
 /** Server renders an executable script, the client keeps it inert (Next.js docs pattern). */
 function InlineScript({ html }: { html: string }) {
@@ -353,39 +346,39 @@ function stepDrawRing(ctx: CanvasRenderingContext2D, r: RainRing, dt: number) {
    Timeline (seconds). One master clock drives every layer.
    ══════════════════════════════════════════════════════════════════ */
 const TL = {
-  revealStart: 0.18,
-  revealStagger: 0.03,
-  revealDur: 0.55,
-  entryEnd: 1.1,
-  condenseStart: 1.05,
-  condensePeak: 1.5,
-  rainStart: 1.4,
-  rainRamp: 0.3,
-  dropletStart: 1.46,
-  dropletDetach: 1.6,
-  dropletEnd: 1.84,
-  hold: 1.62,
-  textExitStart: 1.8,
+  revealStart: 0.16,
+  revealStagger: 0.028,
+  revealDur: 0.52,
+  entryEnd: 1.05,
+  condenseStart: 0.95,
+  condensePeak: 1.42,
+  rainStart: 1.15,
+  rainRamp: 0.25,
+  dropletStart: 1.38,
+  dropletDetach: 1.54,
+  dropletEnd: 1.8,
+  hold: 1.58,
+  textExitStart: 1.78,
   textExitStagger: 0.012,
   textExitDur: 0.32,
-  handoff: 1.86,
-  partStart: 1.9,
-  partEnd: 2.7,
-  bgFadeStart: 2.05,
-  bgFadeEnd: 2.55,
-  release: 2.3,
-  drainCap: 3.25,
+  handoff: 1.84,
+  partStart: 1.88,
+  partEnd: 2.68,
+  bgFadeStart: 2.02,
+  bgFadeEnd: 2.52,
+  release: 2.26,
+  drainCap: 3.15,
 } as const;
 
 /** Longest we wait at the condensation hold for fonts + hero image. */
-const MAX_HOLD = 2.4;
+const MAX_HOLD = 2.0;
 
 /**
  * Wall-clock failsafe. The timeline clock is frame-capped, so a very slow GPU
  * would stretch the intro (and the scroll lock) far beyond ~2.7s. Past this
  * point the cloud is dropped and the exit runs in real time.
  */
-const MAX_WALL_MS = 6500;
+const MAX_WALL_MS = 4500;
 
 const WORDMARK = "heyitskaiki.my.id";
 const ACCENT_INDEX = 11; // the first "." becomes the electric accent dot
@@ -393,21 +386,23 @@ const LETTER_HIDDEN_EM = 1.75;
 const LETTER_EXIT_EM = 1.35;
 const INITIAL_LETTER_TRANSFORM = `translate3d(0em, ${LETTER_HIDDEN_EM}em, 0)`;
 
-/* Cloud camera + composition */
-const CAM_Z_REST = 5.6;
-const CAM_Z_FAR = 18;
-const CLOUD_HALF_EXTENT = 2.0;
-const CLOUD_BASE_Y = -0.6;
+/* Cloud camera + composition (grand, wide cumulus bank) */
+const CAM_Z_REST = 4.65;
+const CAM_Z_FAR = 15.5;
+const CLOUD_HALF_EXTENT = 2.55;
+const CLOUD_BASE_Y = -0.62;
 
 /** Cumulus puffs [x, y, z, radius]. Shared by the WebGL shader and the 2D fallback. */
 const CLOUD_PUFFS: ReadonlyArray<readonly [number, number, number, number]> = [
-  [0.0, 0.08, 0.0, 0.92],
-  [-0.92, -0.2, 0.12, 0.66],
-  [0.98, -0.24, -0.06, 0.62],
-  [0.4, 0.58, 0.06, 0.6],
-  [-0.42, 0.48, -0.12, 0.54],
-  [-1.62, -0.4, 0.0, 0.4],
-  [1.66, -0.42, 0.04, 0.38],
+  [0.0, 0.14, 0.0, 1.08],
+  [-0.98, -0.14, 0.12, 0.82],
+  [1.04, -0.18, -0.06, 0.78],
+  [0.44, 0.72, 0.06, 0.72],
+  [-0.48, 0.6, -0.12, 0.66],
+  [-1.78, -0.32, 0.02, 0.56],
+  [1.82, -0.34, 0.04, 0.54],
+  [-2.28, -0.44, -0.04, 0.42],
+  [2.32, -0.45, 0.02, 0.4],
 ];
 
 /* ── Math helpers ─────────────────────────────────────────────── */
@@ -443,12 +438,12 @@ interface CloudFrame {
 }
 
 function cloudFocal(aspect: number) {
-  const coverage = aspect < 1 ? 0.88 : aspect < 1.4 ? 0.6 : 0.44;
-  return Math.min((0.5 * aspect * coverage * CAM_Z_REST) / CLOUD_HALF_EXTENT, 1.08);
+  const coverage = aspect < 1 ? 1.06 : aspect < 1.4 ? 0.88 : 0.76;
+  return Math.min((0.5 * aspect * coverage * CAM_Z_REST) / CLOUD_HALF_EXTENT, 1.65);
 }
 
 function cloudYShift(aspect: number) {
-  return aspect < 1 ? 0.17 : 0.2;
+  return aspect < 1 ? 0.18 : 0.21;
 }
 
 function computeCloudFrame(
@@ -486,7 +481,7 @@ function computeCloudFrame(
 function cloudBaseOnScreen(f: CloudFrame, w: number, h: number) {
   const k = (f.focal / f.camZ) * h;
   const y = h * 0.5 - f.yShift * h - (CLOUD_BASE_Y + f.lift) * k;
-  return { x: w * 0.5, y, halfW: 1.45 * k };
+  return { x: w * 0.5, y, halfW: Math.max(2.45 * k, w * 0.48) };
 }
 
 interface CloudRenderer {
@@ -617,9 +612,9 @@ void main() {
   vec3 up = cross(rt, fw);
   vec3 rd = normalize(uv.x * rt + uv.y * up + uFocal * fw);
 
-  float spread = uSplit * 1.7;
-  vec3 bmin = vec3(-2.35 - spread, -1.0 + uLift, -1.35);
-  vec3 bmax = vec3(2.35 + spread, 1.6 + uLift + uSplit * 0.5, 1.35);
+  float spread = uSplit * 2.0;
+  vec3 bmin = vec3(-3.15 - spread, -1.1 + uLift, -1.55);
+  vec3 bmax = vec3(3.15 + spread, 2.05 + uLift + uSplit * 0.55, 1.55);
   float t0;
   float t1;
   if (!hitBox(ro, rd, bmin, bmax, t0, t1)) {
@@ -628,7 +623,7 @@ void main() {
   }
   t0 = max(t0, 0.0);
 
-  const int STEPS = 44;
+  const int STEPS = 30;
   float dt = (t1 - t0) / float(STEPS);
   float t = t0 + dt * ign(gl_FragCoord.xy);
 
@@ -692,6 +687,16 @@ function createWebGLCloud(canvas: HTMLCanvasElement): CloudRenderer | null {
   });
   if (!gl) return null;
 
+  // Avoid heavy software raymarching (SwiftShader / llvmpipe) that stalls CPU threads.
+  const debugExt = gl.getExtension("WEBGL_debug_renderer_info");
+  if (debugExt) {
+    const renderer = String(gl.getParameter(debugExt.UNMASKED_RENDERER_WEBGL) || "");
+    if (/SwiftShader|llvmpipe|Software|Microsoft Basic Render/i.test(renderer)) {
+      gl.getExtension("WEBGL_lose_context")?.loseContext();
+      return null;
+    }
+  }
+
   const vs = compileShader(gl, gl.VERTEX_SHADER, CLOUD_VERT);
   const fs = compileShader(gl, gl.FRAGMENT_SHADER, CLOUD_FRAG);
   if (!vs || !fs) return null;
@@ -747,7 +752,7 @@ function createWebGLCloud(canvas: HTMLCanvasElement): CloudRenderer | null {
   gl.uniform1i(u.noise, 0);
 
   // Soft volumes upscale cleanly, so the march runs on a fixed pixel budget.
-  let pixelBudget = 300_000;
+  let pixelBudget = 220_000;
   let cssW = 1;
   let cssH = 1;
 
@@ -843,21 +848,21 @@ function createCanvasCloud(canvas: HTMLCanvasElement): CloudRenderer | null {
       ctx.save();
       ctx.translate(cx, baseY);
       ctx.scale(1, 0.3);
-      const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, 1.7 * k);
-      glow.addColorStop(0, `rgba(0, 168, 232, ${0.5 * f.glow})`);
-      glow.addColorStop(0.5, `rgba(29, 78, 216, ${0.2 * f.glow})`);
+      const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, 2.55 * k);
+      glow.addColorStop(0, `rgba(0, 168, 232, ${0.55 * f.glow})`);
+      glow.addColorStop(0.5, `rgba(29, 78, 216, ${0.24 * f.glow})`);
       glow.addColorStop(1, "rgba(29, 78, 216, 0)");
       ctx.fillStyle = glow;
       ctx.beginPath();
-      ctx.arc(0, 0, 1.7 * k, 0, Math.PI * 2);
+      ctx.arc(0, 0, 2.55 * k, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
 
       for (const [x, y, , r] of CLOUD_PUFFS) {
         const side = x >= 0 ? 1 : -1;
-        const px = cx + (x + side * f.split * 1.55) * k;
-        const py = cy - (y + f.lift + f.split * 0.3) * k;
-        const pr = r * k * 1.2;
+        const px = cx + (x + side * f.split * 1.85) * k;
+        const py = cy - (y + f.lift + f.split * 0.34) * k;
+        const pr = r * k * 1.34;
         const g = ctx.createRadialGradient(px - pr * 0.15, py - pr * 0.35, pr * 0.1, px, py, pr);
         g.addColorStop(0, "rgba(255, 255, 255, 0.98)");
         g.addColorStop(0.6, "rgba(236, 240, 246, 0.9)");
@@ -1149,7 +1154,7 @@ function PreloaderStage({ rootRef, active, reduced, onRelease, onDone }: StagePr
           smoothstep(TL.rainStart, TL.rainStart + TL.rainRamp, t) *
           (1 - smoothstep(TL.handoff, TL.bgFadeEnd, t));
       }
-      spawnAccumulator += metrics.targetActiveDrops * dt * 2.0 * rate;
+      spawnAccumulator += metrics.targetActiveDrops * dt * 2.5 * rate;
       const cloudShare = 1 - smoothstep(TL.partStart, TL.partStart + 0.5, t);
       while (spawnAccumulator > 1) {
         spawnAccumulator -= 1;
@@ -1160,10 +1165,13 @@ function PreloaderStage({ rootRef, active, reduced, onRelease, onDone }: StagePr
         }
         const layerScale = assignDropTraits(d, metrics);
         if (Math.random() < cloudShare) {
-          d.x = base.x + (Math.random() * 2 - 1) * base.halfW;
-          d.y = base.y - d.len * 0.35 + Math.random() * 10;
+          // Wide rain curtain from the enlarged cloud + diagonal wind-drift lead on the right
+          const leftEdge = base.x - base.halfW * 0.95;
+          const rightEdge = Math.max(base.x + base.halfW * 1.15, vw + vh * 0.34);
+          d.x = leftEdge + Math.random() * (rightEdge - leftEdge);
+          d.y = base.y - d.len * 0.35 + (Math.random() - 0.3) * 28;
         } else {
-          d.x = Math.random() * (vw + 550) - 100;
+          d.x = Math.random() * (vw + 680) - 120;
           d.y = -metrics.baseLength * layerScale - Math.random() * 80;
         }
         d.active = true;
@@ -1243,11 +1251,11 @@ function PreloaderStage({ rootRef, active, reduced, onRelease, onDone }: StagePr
       const dt = Math.min(hurried ? 0.4 : 0.05, Math.max(0, rawDt));
       clock += dt;
 
-      // Adaptive quality: one downgrade if the first frames run slow.
+      // Adaptive quality: fast downgrade within first ~14 frames if GPU struggles.
       frameCount++;
-      if (!degraded && frameCount > 12 && frameCount <= 42) {
+      if (!degraded && frameCount > 4 && frameCount <= 14) {
         perfSum += rawDt;
-        if (frameCount === 42 && perfSum / 30 > 0.024) {
+        if (frameCount === 14 && perfSum / 10 > 0.022) {
           degraded = true;
           cloud?.degrade();
         }
@@ -1307,9 +1315,6 @@ function PreloaderStage({ rootRef, active, reduced, onRelease, onDone }: StagePr
       if (!handoffSent && t >= TL.handoff) {
         handoffSent = true;
         window.dispatchEvent(new Event(ATMO_HANDOFF_EVENT));
-        // Wake the home rain loop under the fading backdrop, exactly as a first
-        // scroll would (scrollY stays 0), so its storm takes over seamlessly.
-        window.dispatchEvent(new Event("scroll"));
       }
       if (t >= TL.release) finishRelease();
       if (t >= TL.bgFadeEnd && (activeDrops === 0 || t >= TL.drainCap)) {
@@ -1474,34 +1479,28 @@ function PreloaderStage({ rootRef, active, reduced, onRelease, onDone }: StagePr
 }
 
 /* ══════════════════════════════════════════════════════════════════
-   Public component: decides play / skip, owns scroll lock + session flag.
+   Public component: plays on every refresh, owns scroll lock + cleanup.
    ══════════════════════════════════════════════════════════════════ */
-type Mode = "pending" | "play" | "reduced" | "done";
-
 export function AtmosphericPreloader() {
   const rootRef = useRef<HTMLDivElement>(null);
-  const [mode, setMode] = useState<Mode>("pending");
+  const [done, setDone] = useState(false);
   const [released, setReleased] = useState(false);
+  const reduced = useSyncExternalStore(
+    subscribeReducedMotion,
+    getReducedMotionSnapshot,
+    getReducedMotionServerSnapshot
+  );
   const lenis = useLenis();
   const lenisStoppedRef = useRef(false);
 
   useLayoutEffect(() => {
-    const root = rootRef.current;
-    if (readIntroMode(root) === "skip") {
-      setMode("done");
-      return;
-    }
-    // Soft navigations never ran the boot script, so apply the gate here too.
-    root?.setAttribute(ATMO_ATTR, "play");
-    try {
-      window.sessionStorage.setItem(ATMO_STORAGE_KEY, "playing");
-    } catch {}
+    if (done) return;
+    // Always play on hard load, refresh, or soft nav.
+    rootRef.current?.setAttribute(ATMO_ATTR, "play");
     window.scrollTo(0, 0);
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    setMode(reduced ? "reduced" : "play");
-  }, []);
+  }, [done]);
 
-  const playing = mode === "play" || mode === "reduced";
+  const playing = !done;
   const locked = playing && !released;
 
   // Pause Lenis smooth scroll while the intro owns the viewport.
@@ -1531,20 +1530,19 @@ export function AtmosphericPreloader() {
 
   const handleDone = () => {
     try {
-      window.sessionStorage.setItem(ATMO_STORAGE_KEY, "seen");
       if ("scrollRestoration" in history) history.scrollRestoration = "auto";
     } catch {}
-    setMode("done");
+    setDone(true);
     window.dispatchEvent(new Event(ATMO_DONE_EVENT));
   };
 
-  if (mode === "done") return null;
+  if (done) return null;
 
   return (
     <PreloaderStage
       rootRef={rootRef}
       active={playing}
-      reduced={mode === "reduced"}
+      reduced={reduced}
       onRelease={handleRelease}
       onDone={handleDone}
     />

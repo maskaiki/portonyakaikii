@@ -1,8 +1,6 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import gsap from "gsap";
 
 const NAV_LINKS = [
   { label: "Explore", href: "#hero" },
@@ -27,19 +25,15 @@ function MagneticButton({
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const xTo = gsap.quickTo(el, "x", { duration: 0.4, ease: "power3.out" });
-    const yTo = gsap.quickTo(el, "y", { duration: 0.4, ease: "power3.out" });
 
     const onMove = (e: MouseEvent) => {
       const rect = el.getBoundingClientRect();
       const dx = e.clientX - (rect.left + rect.width / 2);
       const dy = e.clientY - (rect.top + rect.height / 2);
-      xTo(dx * 0.28);
-      yTo(dy * 0.28);
+      el.style.transform = `translate3d(${(dx * 0.28).toFixed(2)}px, ${(dy * 0.28).toFixed(2)}px, 0)`;
     };
     const onLeave = () => {
-      xTo(0);
-      yTo(0);
+      el.style.transform = "translate3d(0, 0, 0)";
     };
 
     el.addEventListener("mousemove", onMove);
@@ -51,7 +45,12 @@ function MagneticButton({
   }, []);
 
   return (
-    <a ref={ref} href={href} className={className}>
+    <a
+      ref={ref}
+      href={href}
+      className={className}
+      style={{ transition: "transform 0.35s cubic-bezier(0.22, 1, 0.36, 1)" }}
+    >
       {children}
     </a>
   );
@@ -89,13 +88,20 @@ export function Navigation() {
       }
     );
 
-    sections.forEach((id) => {
-      const el = document.getElementById(id);
-      if (el) observer.observe(el);
-    });
+    const observeSections = () => {
+      observer.disconnect();
+      sections.forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) observer.observe(el);
+      });
+    };
+
+    observeSections();
+    window.addEventListener("kaiki:sections-mounted", observeSections);
 
     return () => {
       window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("kaiki:sections-mounted", observeSections);
       observer.disconnect();
     };
   }, []);
@@ -187,6 +193,7 @@ export function Navigation() {
                 : "border border-black/15 bg-white/60 text-[#111112]"
             }`}
             aria-label="Toggle Menu"
+            aria-expanded={menuOpen}
           >
             <span
               className={`w-4 h-[2px] transition-all duration-300 ${
@@ -202,57 +209,66 @@ export function Navigation() {
         </div>
       </header>
 
-      {/* Fullscreen Drawer */}
-      <AnimatePresence>
-        {menuOpen && (
-          <motion.div
-            initial={{ clipPath: "inset(0 0 100% 0)" }}
-            animate={{ clipPath: "inset(0 0 0% 0)" }}
-            exit={{ clipPath: "inset(0 0 100% 0)" }}
-            transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
-            className="fixed inset-0 z-40 bg-[#111112] text-[#f4f4ed] flex flex-col justify-between px-6 sm:px-12 lg:px-20 py-24 overflow-y-auto"
-          >
-            <div className="w-full pt-8">
-              <span className="font-display text-xs font-extrabold tracking-[0.2em] text-[#f4f4ed] uppercase mb-8 block">
-                Navigation
-              </span>
-              <nav className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-2">
-                {NAV_LINKS.map(({ label, href }, i) => (
-                  <motion.a
-                    key={href}
-                    href={href}
-                    initial={{ opacity: 0, y: 30 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: 0.1 + i * 0.05, duration: 0.4 }}
-                    onClick={() => setMenuOpen(false)}
-                    className="group flex items-baseline justify-between py-4 hover:border-[#0055FF] transition-colors"
-                  >
-                    <span className="font-display text-5xl sm:text-7xl font-black uppercase text-[#f4f4ed] group-hover:text-[#0055FF] group-hover:translate-x-4 transition-all duration-300">
-                      {label}
-                    </span>
-                    <span className="font-brier italic text-2xl text-[#0055FF] group-hover:text-white transition-colors">
-                      0{i + 1}
-                    </span>
-                  </motion.a>
-                ))}
-              </nav>
-            </div>
-
-            <div className="w-full pt-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-              <p className="font-sans text-sm text-[#f4f4ed]">
-                Mohammad Rifky Wicaksana · Visual Front-End Creator
-              </p>
+      {/* Fullscreen Drawer (CSS transitions, zero framer-motion runtime) */}
+      <div
+        aria-hidden={!menuOpen}
+        style={{
+          clipPath: menuOpen ? "inset(0 0 0% 0)" : "inset(0 0 100% 0)",
+          visibility: menuOpen ? "visible" : "hidden",
+          transition:
+            "clip-path 550ms cubic-bezier(0.16, 1, 0.3, 1), visibility 550ms",
+        }}
+        className={`fixed inset-0 z-40 bg-[#111112] text-[#f4f4ed] flex flex-col justify-between px-6 sm:px-12 lg:px-20 py-24 overflow-y-auto ${
+          menuOpen ? "pointer-events-auto" : "pointer-events-none"
+        }`}
+      >
+        <div className="w-full pt-8">
+          <span className="font-display text-xs font-extrabold tracking-[0.2em] text-[#f4f4ed] uppercase mb-8 block">
+            Navigation
+          </span>
+          <nav className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-2">
+            {NAV_LINKS.map(({ label, href }, i) => (
               <a
-                href="#contact"
+                key={href}
+                href={href}
+                tabIndex={menuOpen ? 0 : -1}
                 onClick={() => setMenuOpen(false)}
-                className="px-6 py-3 bg-[#f4f4ed] !text-[#111112] font-display text-xs font-black uppercase tracking-wider hover:bg-[#0055FF] hover:!text-white transition-colors"
+                style={{
+                  opacity: menuOpen ? 1 : 0,
+                  transform: menuOpen
+                    ? "translate3d(0, 0, 0)"
+                    : "translate3d(0, 24px, 0)",
+                  transition:
+                    "opacity 400ms ease, transform 400ms cubic-bezier(0.16, 1, 0.3, 1)",
+                  transitionDelay: menuOpen ? `${100 + i * 50}ms` : "0ms",
+                }}
+                className="group flex items-baseline justify-between py-4 hover:border-[#0055FF] transition-colors"
               >
-                Start a Project
+                <span className="font-display text-5xl sm:text-7xl font-black uppercase text-[#f4f4ed] group-hover:text-[#0055FF] group-hover:translate-x-4 transition-all duration-300">
+                  {label}
+                </span>
+                <span className="font-brier italic text-2xl text-[#0055FF] group-hover:text-white transition-colors">
+                  0{i + 1}
+                </span>
               </a>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+            ))}
+          </nav>
+        </div>
+
+        <div className="w-full pt-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <p className="font-sans text-sm text-[#f4f4ed]">
+            Mohammad Rifky Wicaksana · Visual Front-End Creator
+          </p>
+          <a
+            href="#contact"
+            tabIndex={menuOpen ? 0 : -1}
+            onClick={() => setMenuOpen(false)}
+            className="px-6 py-3 bg-[#f4f4ed] !text-[#111112] font-display text-xs font-black uppercase tracking-wider hover:bg-[#0055FF] hover:!text-white transition-colors"
+          >
+            Start a Project
+          </a>
+        </div>
+      </div>
     </>
   );
 }

@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { motion, AnimatePresence } from "framer-motion";
 
 interface ProductCalloutProps {
   className?: string;
@@ -36,23 +35,27 @@ export function ProductCallout({ className = "" }: ProductCalloutProps) {
     const startCycle = () => {
       if (cycle) return;
       cycle = setInterval(() => {
-        setActiveIdx((prev) => (prev + 1) % DISCIPLINES.length);
+        if (!document.hidden) {
+          setActiveIdx((prev) => (prev + 1) % DISCIPLINES.length);
+        }
       }, 3500);
     };
 
-    window.addEventListener("pointermove", startCycle, {
-      passive: true,
-      once: true,
-    });
-    window.addEventListener("scroll", startCycle, {
-      passive: true,
-      once: true,
-    });
+    const preloaderActive = Boolean(
+      document.querySelector('.atmo-preloader[data-atmo="play"]')
+    );
+    let fallbackTimer = 0;
+    if (preloaderActive) {
+      window.addEventListener("kaiki:atmo-done", startCycle, { once: true });
+      fallbackTimer = window.setTimeout(startCycle, 4800);
+    } else {
+      startCycle();
+    }
 
     return () => {
+      window.clearTimeout(fallbackTimer);
       if (cycle) clearInterval(cycle);
-      window.removeEventListener("pointermove", startCycle);
-      window.removeEventListener("scroll", startCycle);
+      window.removeEventListener("kaiki:atmo-done", startCycle);
     };
   }, []);
 
@@ -78,22 +81,14 @@ export function ProductCallout({ className = "" }: ProductCalloutProps) {
         </div>
 
         <div className="h-11 flex flex-col justify-center relative overflow-hidden">
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={current.index}
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -6 }}
-              transition={{ duration: 0.22 }}
-            >
-              <p className="font-display text-base font-black uppercase text-[#111112] group-hover:text-[#0055FF] transition-colors tracking-tight leading-none">
-                {current.title}
-              </p>
-              <p className="font-sans text-xs text-[#111112] mt-1 font-medium">
-                {current.sub}
-              </p>
-            </motion.div>
-          </AnimatePresence>
+          <div key={current.index} className="callout-fade-in">
+            <p className="font-display text-base font-black uppercase text-[#111112] group-hover:text-[#0055FF] transition-colors tracking-tight leading-none">
+              {current.title}
+            </p>
+            <p className="font-sans text-xs text-[#111112] mt-1 font-medium">
+              {current.sub}
+            </p>
+          </div>
         </div>
 
         <div className="flex items-center justify-end gap-1.5 mt-3">

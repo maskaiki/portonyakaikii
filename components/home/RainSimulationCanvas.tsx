@@ -525,8 +525,13 @@ export function RainSimulationCanvas({
     // Gambar 1 frame pertama secara instan saat mount!
     stepSimulation(0.016);
 
+    let isTabVisible = !document.hidden;
+
     const render = (now: number) => {
-      if (!isVisible || !isLoopActive) return;
+      if (!isVisible || !isLoopActive || !isTabVisible) {
+        animationFrameId = 0;
+        return;
+      }
       animationFrameId = requestAnimationFrame(render);
       if (isPaused) return;
       const dt = Math.min((now - lastTime) / 1000, 0.1);
@@ -537,29 +542,51 @@ export function RainSimulationCanvas({
     const startLoop = () => {
       if (isLoopActive) return;
       isLoopActive = true;
-      lastTime = performance.now();
-      animationFrameId = requestAnimationFrame(render);
+      if (isVisible && isTabVisible && !animationFrameId) {
+        lastTime = performance.now();
+        animationFrameId = requestAnimationFrame(render);
+      }
     };
 
-    window.addEventListener("pointermove", startLoop, { passive: true, once: true });
-    window.addEventListener("pointerdown", startLoop, { passive: true, once: true });
-    window.addEventListener("touchstart", startLoop, { passive: true, once: true });
-    window.addEventListener("scroll", startLoop, { passive: true, once: true });
-    window.addEventListener("wheel", startLoop, { passive: true, once: true });
-    window.addEventListener("keydown", startLoop, { passive: true, once: true });
+    let fallbackTimer = 0;
+    const preloaderActive = Boolean(
+      document.querySelector('.atmo-preloader[data-atmo="play"]')
+    );
+    if (preloaderActive) {
+      window.addEventListener("kaiki:atmo-handoff", startLoop, { once: true });
+      window.addEventListener("kaiki:atmo-done", startLoop, { once: true });
+      fallbackTimer = window.setTimeout(startLoop, 4800);
+    } else {
+      startLoop();
+    }
+
+    const onVisibilityChange = () => {
+      isTabVisible = !document.hidden;
+      if (isTabVisible && isVisible && isLoopActive && !animationFrameId) {
+        lastTime = performance.now();
+        animationFrameId = requestAnimationFrame(render);
+      } else if (!isTabVisible && animationFrameId) {
+        cancelAnimationFrame(animationFrameId);
+        animationFrameId = 0;
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibilityChange);
 
     const observer = new IntersectionObserver(
       ([entry]) => {
         const visible = entry.isIntersecting;
         if (visible && !isVisible) {
           isVisible = true;
-          if (isLoopActive) {
+          if (isLoopActive && isTabVisible && !animationFrameId) {
             lastTime = performance.now();
             animationFrameId = requestAnimationFrame(render);
           }
         } else if (!visible && isVisible) {
           isVisible = false;
-          cancelAnimationFrame(animationFrameId);
+          if (animationFrameId) {
+            cancelAnimationFrame(animationFrameId);
+            animationFrameId = 0;
+          }
         }
       },
       { threshold: 0.05 }
@@ -568,15 +595,13 @@ export function RainSimulationCanvas({
 
     return () => {
       isLoopActive = false;
-      cancelAnimationFrame(animationFrameId);
+      window.clearTimeout(fallbackTimer);
+      if (animationFrameId) cancelAnimationFrame(animationFrameId);
       resizeObserver.disconnect();
       observer.disconnect();
-      window.removeEventListener("pointermove", startLoop);
-      window.removeEventListener("pointerdown", startLoop);
-      window.removeEventListener("touchstart", startLoop);
-      window.removeEventListener("scroll", startLoop);
-      window.removeEventListener("wheel", startLoop);
-      window.removeEventListener("keydown", startLoop);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      window.removeEventListener("kaiki:atmo-handoff", startLoop);
+      window.removeEventListener("kaiki:atmo-done", startLoop);
     };
   }, [intensity, speed, size, isPaused]);
 
