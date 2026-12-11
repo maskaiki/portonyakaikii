@@ -46,6 +46,15 @@ const WEB_PROJECTS: WebProjectItem[] = [
     previewImage: WEB_PREVIEW_IMAGES.asc,
     liveUrl: "https://ormawa.um.ac.id/asc-ukm/",
   },
+  {
+    id: "web-synqra",
+    num: "05",
+    title: "SYNQRA",
+    description:
+      "Platform manajemen pengetahuan keandalan dan keselamatan proses berbasis bukti untuk Unit 11 CDU di kilang Pertamina RU VI Balongan.",
+    previewImage: WEB_PREVIEW_IMAGES.synqra,
+    liveUrl: "https://synqra-iota.vercel.app/",
+  },
 ];
 
 const GRAPHIC_DESIGNS = [

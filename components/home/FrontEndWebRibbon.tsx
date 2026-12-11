@@ -239,11 +239,12 @@ export function FrontEndWebRibbon({ projects }: FrontEndWebRibbonProps) {
     stage.prepend(canvas);
 
     const N = projects.length;
-    // Exact 16:9 per tile: 1280 x 720, 2x2 grid = 2560 x 1440 safe GPU texture
+    // Exact 16:9 per tile (1280 x 720), two per row: 2560 px wide and 720 px
+    // taller per extra row, within the 4096 px GPU texture limit up to 10 tiles.
     const CW = 1280;
     const CH = 720;
     const GX = 2;
-    const GY = 2;
+    const GY = Math.ceil(N / GX);
 
     const atlasCv = document.createElement("canvas");
     atlasCv.width = CW * GX;

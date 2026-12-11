@@ -30,6 +30,7 @@ export const WEB_PREVIEW_IMAGES = {
   utbex: "/assets/projects/web-utbex.webp",
   ukaisya: "/assets/projects/web-ukaisya.webp",
   asc: "/assets/projects/web-asc.webp",
+  synqra: "/assets/projects/web-synqra.webp",
 } as const;
 
 const numbered = (count: number, path: (n: number) => string) =>
